@@ -26,7 +26,7 @@ spec:
         postgres:
           appSecret: primary-pg-role-example-service-primary-app
           database: example_service_primary
-          host: primary-pg-rw.vendor-example-generic.svc.cluster.local
+          host: primary-pg-rw.vendor-example-generic
           instances: 1
           ownerSecret: primary-pg-role-example-service-primary-owner
           runtimePassword:
@@ -84,7 +84,7 @@ spec:
         postgres:
           appSecret: primary-pg-role-example-service-primary-app
           database: example_service_primary
-          host: primary-pg-rw.vendor-example-generic.svc.cluster.local
+          host: primary-pg-rw.vendor-example-generic
           ownerSecret: primary-pg-role-example-service-primary-owner
           serverCASecret: primary-pg-server-ca
         route:

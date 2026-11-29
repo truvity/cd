@@ -26,7 +26,7 @@ products:
     hostname: shop.example.com
     postgres:
       migrations: true
-      host: primary-pg-rw.vendor-shop-generic.svc.cluster.local
+      host: primary-pg-rw.vendor-shop-generic
       database: shop_primary
       ownerSecret: primary-pg-role-shop-primary-owner
       appSecret: primary-pg-role-shop-primary-app
@@ -36,7 +36,7 @@ products:
     interface: 15
     hostname: vault.example.com
     postgres:
-      host: primary-pg-rw.vendor-vault-generic.svc.cluster.local
+      host: primary-pg-rw.vendor-vault-generic
       database: vault_primary
       ownerSecret: primary-pg-role-vault-primary-owner
       appSecret: primary-pg-role-vault-primary-app
