@@ -13,6 +13,33 @@ compares a version.
 All three take the product context (dict "plat" "name" "p" "i").
 */}}
 
+{{/*
+The explicit interface of a product on a PostgreSQL cluster the platform
+shares between products: the platform names the read-write host, the database,
+the owner's and the runtime role's credential Secrets and the server CA
+Secret, and the infrastructure and application rings are handed them under
+postgres: when the platform sets them. Nothing is derived here, and nothing
+renders when none is set. Takes (dict "name" "pgp"); emits the keys at the
+indentation of a postgres: block.
+*/}}
+{{- define "cd-delivery.pgInterface" -}}
+{{- $pgp := .pgp -}}
+{{- if or $pgp.host $pgp.database $pgp.ownerSecret $pgp.appSecret $pgp.serverCASecret -}}
+{{- range list "host" "database" "ownerSecret" "appSecret" -}}
+{{- if not (index $pgp .) -}}
+{{- fail (printf "cd-delivery: products.%s: postgres.%s is required with the explicit interface (host, database, ownerSecret and appSecret; serverCASecret is optional)" $.name .) -}}
+{{- end -}}
+{{- end }}
+host: {{ $pgp.host | quote }}
+database: {{ $pgp.database | quote }}
+ownerSecret: {{ $pgp.ownerSecret | quote }}
+appSecret: {{ $pgp.appSecret | quote }}
+{{- with $pgp.serverCASecret }}
+serverCASecret: {{ . | quote }}
+{{- end }}
+{{- end -}}
+{{- end -}}
+
 {{/* The infrastructure ring: the objects the install owns. */}}
 {{- define "cd-delivery.infraValues" -}}
 {{- $plat := .plat -}}
@@ -86,6 +113,9 @@ postgres:
     secretName: {{ printf "%s-infra-pg-server-tls" $name | quote }}
     caSecretName: {{ printf "%s-infra-pg-server-ca" $name | quote }}
   {{- end }}
+  {{- with include "cd-delivery.pgInterface" (dict "name" $name "pgp" $pgp) }}
+  {{- . | nindent 2 }}
+  {{- end }}
 events:
   storage: {{ $ev.storage | quote }}
   account: {{ include "cd-delivery.fill" (dict "s" $ev.account "product" $name "cluster" $cluster) | quote }}
@@ -136,6 +166,10 @@ database:
   app:
     role: {{ printf "%s_app" (replace "-" "_" $name) | quote }}
     passwordSecret: {{ printf "%s-pg-runtime" $name | quote }}
+{{- with include "cd-delivery.pgInterface" (dict "name" $name "pgp" $pgp) }}
+postgres:
+  {{- . | nindent 2 }}
+{{- end }}
 events:
   url: {{ $ev.url | quote }}
   {{- with $ev.authAudience }}

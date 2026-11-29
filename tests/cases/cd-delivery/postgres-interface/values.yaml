@@ -1,0 +1,46 @@
+# The explicit interface of a product on a shared platform cluster: the
+# platform names the host, the database, the two credential Secrets and the
+# server CA Secret, and both the infrastructure and the application ring are
+# handed them under postgres:. shop sets all five; vault sets the four
+# required ones and no CA; atlas sets none, so its render is the one without
+# the interface.
+platform:
+  clusterName: east
+  argocdNamespace: argocd
+  applicationPrefix: east-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres:
+    instances: 1
+    storage: 2Gi
+  events:
+    url: nats://broker.example:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "{product}"
+products:
+  shop:
+    pin: 1.0.0
+    interface: 15
+    hostname: shop.example.com
+    postgres:
+      migrations: true
+      host: primary-pg-rw.vendor-shop-generic.svc.cluster.local
+      database: shop_primary
+      ownerSecret: primary-pg-role-shop-primary-owner
+      appSecret: primary-pg-role-shop-primary-app
+      serverCASecret: primary-pg-server-ca
+  vault:
+    pin: 1.0.0
+    interface: 15
+    hostname: vault.example.com
+    postgres:
+      host: primary-pg-rw.vendor-vault-generic.svc.cluster.local
+      database: vault_primary
+      ownerSecret: primary-pg-role-vault-primary-owner
+      appSecret: primary-pg-role-vault-primary-app
+  atlas:
+    pin: 1.0.0
+    interface: 15
+    hostname: atlas.example.com
