@@ -19,7 +19,7 @@ products:
     interface: 15
     hostname: example-service.example.com
     postgres:
-      host: primary-pg-rw.vendor-example-generic.svc.cluster.local
+      host: primary-pg-rw.vendor-example-generic
       database: example_service_primary
       ownerSecret: primary-pg-role-example-service-primary-owner
       appSecret: primary-pg-role-example-service-primary-app

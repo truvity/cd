@@ -20,5 +20,5 @@ products:
     interface: 15
     hostname: shop.example.com
     postgres:
-      host: primary-pg-rw.vendor-shop-generic.svc.cluster.local
+      host: primary-pg-rw.vendor-shop-generic
       database: shop_primary
