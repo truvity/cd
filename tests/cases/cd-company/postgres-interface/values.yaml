@@ -1,0 +1,28 @@
+# The explicit postgres interface through a company's delivery: the
+# platform's product block carries the five keys, and cd-company hands them
+# to cd-delivery unchanged, so both rings get postgres.host and the rest.
+platform:
+  clusterName: devel
+  argocdNamespace: argocd
+  applicationPrefix: devel-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres: {instances: 1, storage: 2Gi}
+  events:
+    url: nats://broker.example.com:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "{product}"
+products:
+  example-service:
+    interface: 15
+    hostname: example-service.example.com
+    postgres:
+      host: primary-pg-rw.vendor-example-generic.svc.cluster.local
+      database: example_service_primary
+      ownerSecret: primary-pg-role-example-service-primary-owner
+      appSecret: primary-pg-role-example-service-primary-app
+      serverCASecret: primary-pg-server-ca
+services: [example-service]
+pins: {example-service: "1.2.3"}

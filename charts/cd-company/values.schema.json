@@ -615,6 +615,31 @@
                   "objectStoreName",
                   "serverName"
                 ]
+              },
+              "host": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The read-write host of the database, on a PostgreSQL cluster the platform shares between products. With database, ownerSecret and appSecret it is the explicit interface: the infrastructure and application rings are handed postgres.host, postgres.database, postgres.ownerSecret, postgres.appSecret and postgres.serverCASecret. Unset: nothing new renders."
+              },
+              "database": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The database of this product on the shared cluster; part of the explicit interface."
+              },
+              "ownerSecret": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The Secret holding the owner role's credential (migrations only); part of the explicit interface."
+              },
+              "appSecret": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The Secret holding the runtime role's credential; part of the explicit interface."
+              },
+              "serverCASecret": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The Secret holding the CA the server certificate is verified against (key ca.crt); optional in the explicit interface."
               }
             }
           },
