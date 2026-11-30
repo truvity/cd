@@ -389,6 +389,40 @@
                   }
                 }
               },
+              "extraImages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "repoURL",
+                    "semver"
+                  ],
+                  "properties": {
+                    "repoURL": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^(oci://)?[^:@]+$",
+                      "description": "The image repository, <registry>/<path>, without a tag or digest (a leading oci:// is dropped). Neither the chart's nor another extra image's."
+                    },
+                    "semver": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The SemVer constraint of the image subscription."
+                    },
+                    "strictSemvers": {
+                      "type": "boolean",
+                      "description": "The subscription's strictSemvers. Unset keeps false."
+                    },
+                    "discoveryLimit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Default 20."
+                    }
+                  }
+                },
+                "description": "Images released beside the component's chart and promoted with it: each one an image subscription on the component's Warehouse (not its sources'), after the chart's, so each Freight carries the chart and every image and a Stage promotes them together. Only the chart's pin is written. Unset: the chart alone."
+              },
               "sources": {
                 "type": "object",
                 "propertyNames": {
@@ -1523,6 +1557,13 @@
             "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
             "description": "Kinds `product` and `static-site`: the middle of the product's Application names (default the product's name). Installs of one product for several customers name it alike and take the customer in `platform.applicationPrefix` (`{customer}`)."
           },
+          "releaseName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 47,
+            "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+            "description": "Kind `product` only, interface 2 or higher: the Helm release name of the product's rings, `<releaseName>`, `<releaseName>-infra` and `<releaseName>-e2e`, in place of the product's name (`keycloak` and `keycloak-infra` for the product `shared-sso-generic-keycloak`). At most 47 characters, so the longest release, `<releaseName>-infra`, fits Helm's 53. The install's own names stay the product's: `installName`, the namespace, the database and the identity (handed to the charts from interface 2, so a lower interface is refused). The end-to-end ring's `appRelease` follows it. For a stable install only: two installs that share a namespace must not share a release name (cd-project refuses it on a lane). Unset: the product's name, as before."
+          },
           "vendor": {
             "type": "string",
             "minLength": 1,
@@ -1774,6 +1815,20 @@
               "type": "string",
               "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$",
               "description": "The name of the project's Warehouse, as given: the product, or <product>-<customer> for a product built for each customer. A further source's Warehouse is <warehouse>-<source>, a customer's <warehouse>-<customer>. Unset, project.name. A Warehouse cannot be renamed in place: a new name is a new Warehouse, and its Freight starts again."
+            },
+            "componentWarehouses": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "maxLength": 30
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$",
+                "description": "The component's Warehouse, as given, in place of <warehouse>-<component> (`keycloak-stable`). Its sources' Warehouses keep <warehouse>-<component>-<source>. A name another Warehouse of the project has is refused. A Warehouse cannot be renamed in place: a new name is a new Warehouse, and its Freight starts again."
+              },
+              "description": "With project.components: the name of a registered component's Warehouse, by component, as given, in place of <warehouse>-<component> (keycloak: keycloak-stable). Its sources' Warehouses keep <warehouse>-<component>-<source>. A name another Warehouse of the project has is refused. A Warehouse cannot be renamed in place: a new name is a new Warehouse, and its Freight starts again. Unset: <warehouse>-<component>."
             },
             "vendor": {
               "type": "string",

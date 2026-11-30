@@ -1,0 +1,41 @@
+# expect: the Warehouse of portal is named "keycloak-stable", as keycloak's Warehouse is
+# Two components whose Warehouses are named alike: one Warehouse would serve
+# both charts' Freight. Refused.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+promotion:
+  pinKey: "pins.{stage}-{customer}-{component}"
+graph:
+  upstreams:
+    prod: [devel]
+projects:
+  - name: shared-sso
+    vendor: shared
+    warehouse:
+      name: sso
+    applications: ["{slug}-{customer}-{component}"]
+    components:
+      keycloak:
+        warehouse:
+          name: keycloak-stable
+        chart:
+          repoURL: oci://registry.example.com/charts/keycloak
+          semver: ">=0.1.0 <2.0.0"
+        extraImages:
+          - repoURL: registry.example.com/sso/kit-gen
+            semver: ">=0.1.0 <1.0.0"
+        sources:
+          master:
+            repoURL: oci://preview.example.com/charts/keycloak
+            semver: ">=0.0.0-0"
+      portal:
+        warehouse:
+          name: keycloak-stable
+        chart:
+          repoURL: oci://registry.example.com/charts/portal
+          semver: ">=0.1.0 <1.0.0"
+    customers:
+      - {name: generic, components: [keycloak, portal]}
+      - {name: globex, components: [keycloak]}
+      - {name: globex-master, components: [keycloak], lane: {source: master}}
+    stageOrder: [devel, prod]

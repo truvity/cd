@@ -315,7 +315,7 @@ observability:
 {{- fail (printf "cd-delivery: products.%s: the end-to-end chart needs a bucketSlug, there is no safe default to give its archive" $name) }}
 {{- end }}
 {{- $cloud := required (printf "cd-delivery: platform.cloud is required by products.%s, which has a bucketSlug" $name) $plat.cloud }}
-appRelease: {{ $name | quote }}
+appRelease: {{ $p.releaseName | default $name | quote }}
 mode: {{ required "cd-delivery: platform.e2e.mode is required by a product with end-to-end" $pe.mode | quote }}
 database:
   host: {{ printf "%s-infra-pg-rw" $name | quote }}

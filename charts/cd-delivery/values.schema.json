@@ -916,6 +916,13 @@
             "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
             "description": "Kinds `product` and `static-site`: the middle of the product's Application names (default the product's name). Installs of one product for several customers name it alike and take the customer in `platform.applicationPrefix` (`{customer}`)."
           },
+          "releaseName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 47,
+            "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+            "description": "Kind `product` only, interface 2 or higher: the Helm release name of the product's rings, `<releaseName>`, `<releaseName>-infra` and `<releaseName>-e2e`, in place of the product's name (`keycloak` and `keycloak-infra` for the product `shared-sso-generic-keycloak`). At most 47 characters, so the longest release, `<releaseName>-infra`, fits Helm's 53. The install's own names stay the product's: `installName`, the namespace, the database and the identity (handed to the charts from interface 2, so a lower interface is refused). The end-to-end ring's `appRelease` follows it. For a stable install only: two installs that share a namespace must not share a release name (cd-project refuses it on a lane). Unset: the product's name, as before."
+          },
           "vendor": {
             "type": "string",
             "minLength": 1,

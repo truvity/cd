@@ -185,6 +185,11 @@ Call with the chart's root context.
       {{- $services = append $services $i.service -}}
       {{- $_ := set $at $i.service $i.key -}}
       {{- if hasKey $v.products $i.key -}}
+        {{- /* A lane is a preview, and previews share the base namespace:
+               only a stable install takes a release name of its own. */ -}}
+        {{- if and $i.lane (hasKey (index $v.products $i.key) "releaseName") -}}
+          {{- fail (printf "cd-project: products.%s.releaseName: %s is a lane (project.customers[].lane), a preview that keeps its default release name, %s; only a stable install takes a release name of its own" $i.key $i.key $i.service) -}}
+        {{- end -}}
         {{- $facts := dict -}}
         {{- if $i.companion -}}
           {{- $facts = include "cd-project.companionFacts" (dict "key" $i.key "product" (index $v.products $i.key) "companion" (index $p.companions $i.companion) "namespace" $i.namespace "stageSource" ($i.stageSource | default "")) | fromYaml -}}
@@ -419,6 +424,11 @@ Call with the chart's root context.
         {{- $_ := set $one "sources" (merge (dict $sn $sc) ($one.sources | default dict)) -}}
       {{- end -}}
     {{- end -}}
+    {{- /* The platform's name of the component's Warehouse
+           (pipeline.project.componentWarehouses), and the company's images
+           released beside the chart, in the same Freight. */ -}}
+    {{- with index (dig "project" "componentWarehouses" dict $v.pipeline) $cn -}}{{- $_ := set $one "warehouse" (dict "name" .) -}}{{- end -}}
+    {{- with $co.extraImages -}}{{- $_ := set $one "extraImages" . -}}{{- end -}}
     {{- $_ := set $components $cn $one -}}
   {{- end -}}
   {{- $_ := set $project "components" $components -}}
@@ -539,6 +549,11 @@ Call with the chart's root context.
 {{- end -}}
 {{- if and $p.components (not $regComponents) -}}
   {{- fail "cd-project: project.components needs pipeline.project.components: the platform registers a product's components" -}}
+{{- end -}}
+{{- range $cn := keys (dig "project" "componentWarehouses" dict ($v.pipeline | default dict)) | sortAlpha -}}
+  {{- if not (has $cn $regComponents) -}}
+    {{- fail (printf "cd-project: pipeline.project.componentWarehouses.%s: %q is not a component the platform registered (pipeline.project.components: %s)" $cn $cn (join ", " $regComponents)) -}}
+  {{- end -}}
 {{- end -}}
 {{- range $cn := keys ($p.components | default dict) | sortAlpha -}}
   {{- if not (has $cn $regComponents) -}}
@@ -665,7 +680,9 @@ Call with the chart's root context.
             {{- fail (printf "cd-project: pipeline.graph.stageName %q gives %q twice: it names each customer's Stage of each component on each cluster apart" $stageName $key) -}}
           {{- end -}}
         {{- end -}}
-        {{- $installs = append $installs (dict "key" $key "cluster" $cl "customer" $c.name "component" $cn "service" (printf "%s-%s-%s" $p.name $c.name $cn) "source" $csrc "stageSource" "") -}}
+        {{- $install := dict "key" $key "cluster" $cl "customer" $c.name "component" $cn "service" (printf "%s-%s-%s" $p.name $c.name $cn) "source" $csrc "stageSource" "" -}}
+        {{- if $c.lane -}}{{- $_ := set $install "lane" true -}}{{- end -}}
+        {{- $installs = append $installs $install -}}
       {{- end -}}
     {{- end -}}
   {{- else -}}

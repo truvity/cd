@@ -1,0 +1,109 @@
+# Group SSO's shape, its stable installs named as the product wants. One
+# component, keycloak, for two customers on devel and prod, and a lane,
+# globex-master, on devel. The platform gives each STABLE install the Helm
+# release keycloak (products.<key>.releaseName): devel-globex-keycloak and
+# prod-globex-keycloak are released as keycloak and keycloak-infra in their
+# own namespaces. The lane names none and keeps its default release,
+# shared-sso-globex-master-keycloak, since previews share the base namespace
+# (a releaseName on it is refused). The platform names keycloak's Warehouse
+# keycloak-stable (pipeline.project.componentWarehouses), and the company
+# releases the kit-gen image beside the chart (project.components.keycloak.
+# extraImages): the Warehouse subscribes to both, so one Freight carries them
+# and each Stage promotes them together. The lane's Warehouse,
+# sso-keycloak-master, keeps its name and the chart alone. generic has no pin
+# and is dormant.
+
+# Company files.
+project:
+  name: shared-sso
+  components:
+    keycloak:
+      source:
+        chart: oci://registry.example.com/charts/keycloak
+        infraChart: oci://registry.example.com/charts/keycloak-infra
+        semver: ">=0.1.0 <2.0.0"
+      extraImages:
+        - repoURL: registry.example.com/sso/kit-gen
+          semver: ">=0.1.0 <1.0.0"
+      sources:
+        master:
+          chart: oci://preview.example.com/charts/keycloak
+          semver: ">=0.0.0-0"
+  customers:
+    - {name: generic, components: [keycloak]}
+    - {name: globex, components: [keycloak]}
+    - {name: globex-master, components: [keycloak], lane: {source: master}}
+  clusters: [devel, prod]
+  pipeline:
+    stageOrder: [devel, prod]
+pins:
+  devel-globex-keycloak: "1.4.0"
+  prod-globex-keycloak: "1.3.2"
+  devel-globex-master-keycloak: "1.5.0-master.7"
+
+# The platform's valuesObject.
+clusters: [devel, prod]
+platform:
+  devel:
+    clusterName: devel
+    events:
+      url: nats://broker.devel.example.com:4222
+      storage: file
+      replicas: 1
+      maxAge: 24h
+      account: '{product}'
+    argocdNamespace: cd-shared-sso
+    applicationPrefix: devel-
+    appProject: 'devel-{vendor}-sso-{customer}-{component}'
+    vendor: shared
+    chartRegistry: oci://registry.example.com/charts
+    postgres:
+      instances: 1
+      storage: 2Gi
+  prod:
+    clusterName: prod
+    events:
+      url: nats://broker.prod.example.com:4222
+      storage: file
+      replicas: 1
+      maxAge: 24h
+      account: '{product}'
+    argocdNamespace: cd-shared-sso
+    applicationPrefix: prod-
+    appProject: 'prod-{vendor}-sso-{customer}-{component}'
+    vendor: shared
+    chartRegistry: oci://registry.example.com/charts
+    postgres:
+      instances: 1
+      storage: 2Gi
+products:
+  devel-globex-keycloak:
+    interface: 15
+    hostname: sso-globex.devel.example.com
+    releaseName: keycloak
+  prod-globex-keycloak:
+    interface: 15
+    hostname: sso-globex.prod.example.com
+    releaseName: keycloak
+  devel-globex-master-keycloak:
+    interface: 15
+    hostname: sso-globex-master.devel.example.com
+pipeline:
+  project:
+    name: '{vendor}-sso'
+    vendor: shared
+    warehouse: sso
+    componentWarehouses:
+      keycloak: keycloak-stable
+    customers: [generic, globex, globex-master]
+    components: [keycloak]
+  argocd:
+    namespace: cd-shared-sso
+  git:
+    repoURL: https://git.example.com/acme/gitops.git
+  promotion:
+    pinFile: projects/sso/{customerBase}/{lanePath}{component}/{stage}/pin.yaml
+  graph:
+    upstreams:
+      prod: [devel]
+platformDigest: a524025d80e2ab2ac618d72104771692af065c50331bd7b609ee312640180207

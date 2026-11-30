@@ -79,10 +79,19 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- if index $p $k -}}{{- fail (printf "cd-pipeline: projects.%s sets components and %s: each component names its own chart (components.<component>.chart) and its sources (components.<component>.sources)" $name $k) -}}{{- end -}}
 {{- end -}}
 {{- $srcs := dict -}}
+{{- /* A component's Warehouse may be named apart (components.<component>.warehouse.name,
+       default <warehouse>-<component>), and may subscribe to further images
+       beside the chart (components.<component>.extraImages), in the same Freight.
+       Both are the component's own Warehouse's: its sources' keep their names
+       and the chart alone. */ -}}
+{{- $whOf := dict -}}
+{{- $extraOf := dict -}}
 {{- range $cn := keys $components | sortAlpha -}}
 {{- $co := index $components $cn | default dict -}}
 {{- if hasKey $srcs $cn -}}{{- fail (printf "cd-pipeline: projects.%s.components: %q is also another component's Warehouse of a source (<component>-<source>); name the component or the source apart" $name $cn) -}}{{- end -}}
 {{- $_ := set $srcs $cn (required (printf "cd-pipeline: projects.%s.components.%s.chart is required" $name $cn) $co.chart) -}}
+{{- with ($co.warehouse | default dict).name -}}{{- $_ := set $whOf $cn . -}}{{- end -}}
+{{- with $co.extraImages -}}{{- $_ := set $extraOf $cn . -}}{{- end -}}
 {{- range $sn := keys ($co.sources | default dict) | sortAlpha -}}
 {{- $key := printf "%s-%s" $cn $sn -}}
 {{- if or (hasKey $srcs $key) (hasKey $components $key) -}}{{- fail (printf "cd-pipeline: projects.%s: component %q's Warehouse of source %q is named %q, as another component's is; name the component or the source apart" $name $cn $sn $key) -}}{{- end -}}
@@ -128,6 +137,8 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- end -}}
 {{- end -}}
 {{- $_ := set $p "sources" $srcs -}}
+{{- with $whOf -}}{{- $_ := set $p "sourceWarehouses" . -}}{{- end -}}
+{{- with $extraOf -}}{{- $_ := set $p "sourceExtraImages" . -}}{{- end -}}
 {{- end -}}
 {{- /* The sources the project names: with customers, `sources` is replaced
        below by one source per customer, and one per customer and named

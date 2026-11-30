@@ -1,0 +1,31 @@
+# A product that names its own Helm release (releaseName): the install
+# shared-sso-generic-keycloak is released as keycloak and keycloak-infra, in
+# its own namespace, while its Application names, installName, database and
+# identity stay the product's. The product beside it names none and keeps
+# <name> and <name>-infra, as before.
+platform:
+  clusterName: east
+  argocdNamespace: argocd
+  applicationPrefix: east-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres:
+    instances: 1
+    storage: 2Gi
+  events:
+    url: nats://broker.example:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "{product}"
+products:
+  shared-sso-generic-keycloak:
+    pin: 1.4.0
+    interface: 15
+    chart: keycloak
+    hostname: sso.example.com
+    releaseName: keycloak
+  shop:
+    pin: 1.0.0
+    interface: 15
+    hostname: shop.example.com

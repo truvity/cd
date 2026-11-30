@@ -704,6 +704,14 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 						}
 						one["sources"] = sources
 					}
+					// The platform's name of the component's Warehouse, and
+					// the company's images beside its chart.
+					if wh, ok := parity.Map(kargo["componentWarehouses"])[cn]; ok {
+						one["warehouse"] = map[string]any{"name": wh}
+					}
+					if images, ok := co["extraImages"]; ok {
+						one["extraImages"] = images
+					}
 					out[cn] = one
 				}
 				p["components"] = out
