@@ -5,6 +5,10 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
+## v0.52.1
+
+- Dependency updates.
+
 ## v0.53.0
 
 - **Behaviour change:** a product with `postgres.host` (the explicit interface) no longer receives `postgres.runtimeRole`, `postgres.runtimePasswordSecret` or `postgres.runtimePassword.generate` in its infrastructure ring. The previous output is restored by not setting the explicit interface: a product that needs the per-install password role stays on its own cluster. No product on the explicit interface is live yet, so nothing deployed moves.
