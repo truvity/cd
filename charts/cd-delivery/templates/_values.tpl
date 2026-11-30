@@ -101,6 +101,14 @@ cloud:
   permissionsBoundary: {{ . | quote }}
   {{- end }}
 {{- end }}
+{{- /* The infrastructure ring's own access block (products.<name>.infraAccess),
+platform-owned: what the -infra chart's role may do beyond the platform's
+defaults, e.g. assumeRoleArns for a cross-account role the product calls. Not
+the application ring's `access` (sign-in). Forwarded verbatim; unset, absent. */}}
+{{- with $p.infraAccess }}
+access:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
 postgres:
   {{- if $pgp.platformOwned }}
   {{- if lt $i 9 }}

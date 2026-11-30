@@ -1,0 +1,209 @@
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-atlas-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: atlas
+  project: atlas-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: atlas-infra
+      valuesObject:
+        events:
+          account: atlas
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: atlas
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: atlas-pg-runtime
+          runtimeRole: atlas_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/atlas-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-atlas
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: atlas
+  project: atlas-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: atlas
+      valuesObject:
+        database:
+          app:
+            passwordSecret: atlas-pg-runtime
+            role: atlas_app
+          host: atlas-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: atlas
+        route:
+          enabled: true
+          hostname: atlas.example.com
+        serviceAccount:
+          app:
+            name: atlas
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/atlas
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-wallet-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: wallet
+  project: wallet-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: wallet-infra
+      valuesObject:
+        access:
+          assumeRoleArns:
+          - arn:aws:iam::000000000000:role/devel-vendor-wallet-generic-alpha.app-idp
+          - arn:aws:iam::000000000000:role/devel-vendor-wallet-generic-alpha.app-llm
+        events:
+          account: wallet
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: wallet
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: wallet-pg-runtime
+          runtimeRole: wallet_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/wallet-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-wallet
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: wallet
+  project: wallet-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: wallet
+      valuesObject:
+        database:
+          app:
+            passwordSecret: wallet-pg-runtime
+            role: wallet_app
+          host: wallet-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: wallet
+        route:
+          enabled: true
+          hostname: wallet.example.com
+        serviceAccount:
+          app:
+            name: wallet
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/wallet
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
