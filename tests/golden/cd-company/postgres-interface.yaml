@@ -29,10 +29,6 @@ spec:
           host: primary-pg-rw.vendor-example-generic
           instances: 1
           ownerSecret: primary-pg-role-example-service-primary-owner
-          runtimePassword:
-            generate: true
-          runtimePasswordSecret: example-service-pg-runtime
-          runtimeRole: example_service_app
           serverCASecret: primary-pg-server-ca
           storage: 2Gi
         tier: primary
