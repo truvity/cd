@@ -1,0 +1,32 @@
+# expect: does not match pattern
+platform:
+  clusterName: east
+  argocdNamespace: argocd
+  applicationPrefix: east-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres:
+    instances: 1
+    storage: 2Gi
+  events:
+    url: nats://broker.example:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "{product}"
+products:
+  shop:
+    pin: 1.0.0
+    interface: 15
+    hostname: shop.example.com
+    postgres:
+      host: primary-pg-rw.vendor-shop-generic
+      database: shop_primary
+      ownerSecret: primary-pg-role-shop-primary-owner
+      appSecret: primary-pg-role-shop-primary-app
+      extraDatabases:
+        Kratos-DB:
+          host: primary-pg-rw.vendor-shop-generic
+          database: kratos_primary
+          ownerSecret: primary-pg-role-kratos-primary-owner
+          appSecret: primary-pg-role-kratos-primary-app

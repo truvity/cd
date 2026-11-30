@@ -1,0 +1,48 @@
+# A product's further databases on a shared platform cluster: shop has its own
+# explicit interface and two extra databases, kratos with a server CA and
+# audit_log without one; both rings are handed them under
+# postgres.extraDatabases.<name>, sorted by name. atlas sets none, so its render
+# is the one without them.
+platform:
+  clusterName: east
+  argocdNamespace: argocd
+  applicationPrefix: east-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres:
+    instances: 1
+    storage: 2Gi
+  events:
+    url: nats://broker.example:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "{product}"
+products:
+  shop:
+    pin: 1.0.0
+    interface: 15
+    hostname: shop.example.com
+    postgres:
+      migrations: true
+      host: primary-pg-rw.vendor-shop-generic
+      database: shop_primary
+      ownerSecret: primary-pg-role-shop-primary-owner
+      appSecret: primary-pg-role-shop-primary-app
+      serverCASecret: primary-pg-server-ca
+      extraDatabases:
+        kratos:
+          host: primary-pg-rw.vendor-shop-generic
+          database: kratos_primary
+          ownerSecret: primary-pg-role-kratos-primary-owner
+          appSecret: primary-pg-role-kratos-primary-app
+          serverCASecret: primary-pg-server-ca
+        audit_log:
+          host: primary-pg-rw.vendor-shop-generic
+          database: audit_log_primary
+          ownerSecret: primary-pg-role-audit-log-primary-owner
+          appSecret: primary-pg-role-audit-log-primary-app
+  atlas:
+    pin: 1.0.0
+    interface: 15
+    hostname: atlas.example.com

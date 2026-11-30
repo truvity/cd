@@ -5,6 +5,10 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
+## Unreleased
+
+- **Added:** `products.<name>.postgres.extraDatabases.<db>`, a product's further databases on a PostgreSQL cluster the platform shares between products (first eudi's `kratos`). `cd-delivery` (and so `cd-company` and `cd-project`): each entry is the same explicit interface as the product's own (`host`, `database`, `ownerSecret` and `appSecret` required, `serverCASecret` optional) and is handed as given to the infrastructure and application rings under `postgres.extraDatabases.<db>`, sorted by name. `<db>` is lower-case letters, digits and `_`, starting with a letter, at most 31. It needs the product's own explicit interface (`postgres.host` and the rest); the template refuses it without one, a missing required key, an unknown key and a bad name, also for a caller that passes its own dict. Unset, every render is byte-identical: no existing golden moves. New case `cd-delivery/postgres-extra-databases` (golden), fixtures `postgres-extra-databases-partial`, `-unknown-key`, `-bad-name` and `-without-interface` for `cd-delivery`. The packaged `cd-delivery` of `cd-company` and `cd-company` of `cd-project` are refreshed.
+
 ## v0.53.0
 
 - **Behaviour change:** a product with `postgres.host` (the explicit interface) no longer receives `postgres.runtimeRole`, `postgres.runtimePasswordSecret` or `postgres.runtimePassword.generate` in its infrastructure ring. The previous output is restored by not setting the explicit interface: a product that needs the per-install password role stays on its own cluster. No product on the explicit interface is live yet, so nothing deployed moves.

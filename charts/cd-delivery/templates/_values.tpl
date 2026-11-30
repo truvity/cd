@@ -24,6 +24,9 @@ indentation of a postgres: block.
 */}}
 {{- define "cd-delivery.pgInterface" -}}
 {{- $pgp := .pgp -}}
+{{- if and $pgp.extraDatabases (not (or $pgp.host $pgp.database $pgp.ownerSecret $pgp.appSecret $pgp.serverCASecret)) -}}
+{{- fail (printf "cd-delivery: products.%s: postgres.extraDatabases needs the product's own explicit interface (postgres.host, database, ownerSecret and appSecret)" $.name) -}}
+{{- end -}}
 {{- if or $pgp.host $pgp.database $pgp.ownerSecret $pgp.appSecret $pgp.serverCASecret -}}
 {{- range list "host" "database" "ownerSecret" "appSecret" -}}
 {{- if not (index $pgp .) -}}
@@ -36,6 +39,32 @@ ownerSecret: {{ $pgp.ownerSecret | quote }}
 appSecret: {{ $pgp.appSecret | quote }}
 {{- with $pgp.serverCASecret }}
 serverCASecret: {{ . | quote }}
+{{- end }}
+{{- /* A product's further databases on the same kind of shared cluster
+       (extraDatabases.<name>, eudi's kratos, say): each the same five keys,
+       the first four required, handed on as given. */ -}}
+{{- with $pgp.extraDatabases }}
+extraDatabases:
+{{- range $db := keys . | sortAlpha }}
+{{- $e := index $.pgp.extraDatabases $db | default dict }}
+{{- if not (regexMatch "^[a-z][a-z0-9_]{0,30}$" $db) }}
+{{- fail (printf "cd-delivery: products.%s: postgres.extraDatabases.%s: the name is lower-case letters, digits and _, starting with a letter, at most 31" $.name $db) }}
+{{- end }}
+{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s.postgres.extraDatabases.%s" $.name $db) "got" $e "allowed" (list "host" "database" "ownerSecret" "appSecret" "serverCASecret")) }}
+{{- range $k := list "host" "database" "ownerSecret" "appSecret" }}
+{{- if not (index $e $k) }}
+{{- fail (printf "cd-delivery: products.%s: postgres.extraDatabases.%s.%s is required (host, database, ownerSecret and appSecret; serverCASecret is optional)" $.name $db $k) }}
+{{- end }}
+{{- end }}
+  {{ $db }}:
+    host: {{ $e.host | quote }}
+    database: {{ $e.database | quote }}
+    ownerSecret: {{ $e.ownerSecret | quote }}
+    appSecret: {{ $e.appSecret | quote }}
+    {{- with $e.serverCASecret }}
+    serverCASecret: {{ . | quote }}
+    {{- end }}
+{{- end }}
 {{- end }}
 {{- end -}}
 {{- end -}}
