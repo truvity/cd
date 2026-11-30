@@ -1,0 +1,205 @@
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-shared-sso-generic-keycloak-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: shared-sso-generic-keycloak
+  project: shared-sso-generic-keycloak-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: keycloak-infra
+      valuesObject:
+        events:
+          account: shared-sso-generic-keycloak
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shared-sso-generic-keycloak
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shared-sso-generic-keycloak-pg-runtime
+          runtimeRole: shared_sso_generic_keycloak_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/keycloak-infra
+    targetRevision: 1.4.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-shared-sso-generic-keycloak
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: shared-sso-generic-keycloak
+  project: shared-sso-generic-keycloak-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: keycloak
+      valuesObject:
+        database:
+          app:
+            passwordSecret: shared-sso-generic-keycloak-pg-runtime
+            role: shared_sso_generic_keycloak_app
+          host: shared-sso-generic-keycloak-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: shared-sso-generic-keycloak
+        route:
+          enabled: true
+          hostname: sso.example.com
+        serviceAccount:
+          app:
+            name: shared-sso-generic-keycloak
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/keycloak
+    targetRevision: 1.4.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-shop-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: shop
+  project: shop-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-infra
+      valuesObject:
+        events:
+          account: shop
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shop
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shop-pg-runtime
+          runtimeRole: shop_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-shop
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: shop
+  project: shop-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop
+      valuesObject:
+        database:
+          app:
+            passwordSecret: shop-pg-runtime
+            role: shop_app
+          host: shop-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: shop
+        route:
+          enabled: true
+          hostname: shop.example.com
+        serviceAccount:
+          app:
+            name: shop
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false

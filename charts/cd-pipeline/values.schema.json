@@ -1246,6 +1246,55 @@
                     "description": "The component's chart from a further source: its own Warehouse, <warehouse>-<component>-<source>, that a lane customer (customers[].lane.source) takes. The same keys as `chart`."
                   },
                   "description": "The component's further sources, by name: each one a Warehouse <warehouse>-<component>-<source>, for the lane customers whose lane names the source."
+                },
+                "warehouse": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$",
+                      "description": "The component's Warehouse, as given, in place of <warehouse>-<component> (`keycloak-stable`). Its sources' Warehouses keep <warehouse>-<component>-<source>. A name another Warehouse of the project has is refused. A Warehouse cannot be renamed in place: a new name is a new Warehouse, and its Freight starts again."
+                    }
+                  },
+                  "description": "The component's own Warehouse. Unset: <warehouse>-<component>, as before."
+                },
+                "extraImages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "repoURL",
+                      "semver"
+                    ],
+                    "properties": {
+                      "repoURL": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^(oci://)?[^:@]+$",
+                        "description": "The image repository, <registry>/<path>, without a tag or digest (a leading oci:// is dropped). Neither the chart's nor another extra image's."
+                      },
+                      "semver": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The SemVer constraint of the image subscription."
+                      },
+                      "strictSemvers": {
+                        "type": "boolean",
+                        "description": "The subscription's strictSemvers. Unset keeps false."
+                      },
+                      "discoveryLimit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Default 20."
+                      }
+                    }
+                  },
+                  "description": "Images released beside the component's chart and promoted with it: each one an image subscription (SemVer selection) on the component's Warehouse, after the chart's, so each Freight carries the chart and every image and a Stage promotes them together. Only the chart's pin is written: an image's tag reaches nothing by itself (a chart that needs it reads it from its own release). Not on the component's sources' Warehouses. Unset: the chart alone, as before."
                 }
               }
             },

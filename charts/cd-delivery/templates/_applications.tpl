@@ -34,7 +34,7 @@ that passes its own dict gets the same refusal of an unknown key from
 {{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s (kind chart)" $name) "got" $p "allowed" (list "kind" "pin" "repository" "chart" "namespace" "values")) -}}
 {{- $docs = append $docs (include "cd-delivery.chartProduct" (dict "plat" $plat "name" $name "p" $p)) -}}
 {{- else -}}
-{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s" $name) "got" $p "allowed" (list "kind" "pin" "interface" "repository" "chart" "hostname" "parentRef" "pathPrefix" "surfaces" "bucketSlug" "workloadIdentity" "natsIdentity" "mtls" "postgres" "e2e" "faro" "alerts" "dashboards" "identityProviders" "access" "product" "values" "ignoreDifferences" "platformValues" "layers" "namespace" "applicationName" "vendor" "customer" "component")) -}}
+{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s" $name) "got" $p "allowed" (list "kind" "pin" "interface" "repository" "chart" "hostname" "parentRef" "pathPrefix" "surfaces" "bucketSlug" "workloadIdentity" "natsIdentity" "mtls" "postgres" "e2e" "faro" "alerts" "dashboards" "identityProviders" "access" "product" "values" "ignoreDifferences" "platformValues" "layers" "namespace" "applicationName" "releaseName" "vendor" "customer" "component")) -}}
 {{- $docs = append $docs (include "cd-delivery.product" (dict "plat" $plat "name" $name "p" $p)) -}}
 {{- end -}}
 {{- end -}}
@@ -73,6 +73,25 @@ Call with (dict "plat" <platform> "name" <product> "p" <product map>).
 {{- include "cd-delivery.assertUnwritten" (dict "what" (printf "products.%s" $name) "channel" (printf "layers[%s].values.app" $layer.name) "payload" (dig "values" "app" (dict) $layer) "paths" (list "route.pathPrefix")) -}}
 {{- end -}}
 {{- include "cd-delivery.assertUnwritten" (dict "what" (printf "products.%s" $name) "channel" "values.app" "payload" (dig "values" "app" (dict) $p) "paths" (list "route.pathPrefix")) -}}
+{{- end -}}
+{{- /* A release name of its own (releaseName): the Helm release of each ring
+       is <releaseName>, <releaseName>-infra and <releaseName>-e2e in place of
+       <name>, <name>-infra and <name>-e2e. The install's own names (installName,
+       its database, its identity) stay the product's: they are handed to the
+       charts from interface 2, so a chart below it, which derives them from
+       the release, is refused. The longest release, <releaseName>-infra, must
+       fit Helm's 53 characters. */ -}}
+{{- if hasKey $p "releaseName" -}}
+{{- $rn := toString $p.releaseName -}}
+{{- if not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $rn) -}}
+{{- fail (printf "cd-delivery: products.%s.releaseName %q is not a release name (lower-case letters, digits and -)" $name $rn) -}}
+{{- end -}}
+{{- if gt (len (printf "%s-infra" $rn)) 53 -}}
+{{- fail (printf "cd-delivery: products.%s.releaseName %q gives the release %s-infra, over Helm's 53 characters" $name $rn $rn) -}}
+{{- end -}}
+{{- if lt $i 2 -}}
+{{- fail (printf "cd-delivery: products.%s.releaseName needs interface 2 or higher: below it the charts derive the install's names from the release name" $name) -}}
+{{- end -}}
 {{- end -}}
 {{- $docs := list -}}
 {{- $docs = append $docs (include "cd-delivery.application" (dict "ctx" $ctx "ring" "infra" "values" (include "cd-delivery.infraValues" $ctx | fromYaml))) -}}
@@ -270,9 +289,10 @@ ring composed. Call with (dict "ctx" <product ctx> "ring" infra|app|e2e
 {{- $chart := $c.chart | default $p.chart | default $name -}}
 {{- /* A static site's two charts are one release (`chartVersion`) and share the
        Helm release name; every other kind pins the product's `pin` and names
-       the release after the ring. */ -}}
+       the release after the ring: <name><suffix>, or a product's own
+       <releaseName><suffix>. */ -}}
 {{- $revision := $c.revision | default (toString $p.pin) -}}
-{{- $release := $c.releaseName | default (printf "%s%s" $name $suffix) -}}
+{{- $release := $c.releaseName | default (printf "%s%s" ($p.releaseName | default $name) $suffix) -}}
 {{- $source := dict "repoURL" (printf "%s/%s%s" $repo $chart $suffix) "path" "." "targetRevision" $revision "helm" (dict "releaseName" $release "valuesObject" $values) -}}
 {{- /* A chart-kind or static-site product from an index repository names the chart; from an OCI one the chart is part of the address. */ -}}
 {{- if and (has $kind (list "chart" "static-site")) (not (hasPrefix "oci://" $repo)) -}}

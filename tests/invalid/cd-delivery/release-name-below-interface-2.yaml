@@ -1,0 +1,25 @@
+# expect: releaseName needs interface 2 or higher
+# Below interface 2 a chart derives its install's names from the release, so
+# a release name of its own would move them: refused.
+platform:
+  clusterName: east
+  argocdNamespace: argocd
+  applicationPrefix: east-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres:
+    instances: 1
+    storage: 2Gi
+  events:
+    url: nats://broker.example:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "{product}"
+products:
+products:
+  shop:
+    pin: 1.0.0
+    interface: 1
+    hostname: shop.example.com
+    releaseName: storefront

@@ -128,6 +128,7 @@ def generated_project_schema(root):
     pp = pipeline["properties"]
     project = pp["projects"]["items"]["properties"]
     chart = project["chart"]["properties"]
+    component = project["components"]["additionalProperties"]["properties"]
     git = copy.deepcopy(pp["git"])
     git["properties"] = {"repoURL": git["properties"]["repoURL"]}
     git["description"] = "The repository a promotion writes the pin to. The write-back credentials are the platform's and are not rendered here."
@@ -236,6 +237,7 @@ def generated_project_schema(root):
                                         "kind": {"type": "string", "enum": ["product", "chart"], "description": "The kind of product of the component's installs: product (default) or chart."},
                                     },
                                 },
+                                "extraImages": dict(component["extraImages"], description="Images released beside the component's chart and promoted with it: each one an image subscription on the component's Warehouse (not its sources'), after the chart's, so each Freight carries the chart and every image and a Stage promotes them together. Only the chart's pin is written. Unset: the chart alone."),
                                 "sources": {
                                     "type": "object", "propertyNames": dict(NAME, maxLength=30),
                                     "description": "The component's further sources, by name: each one a Warehouse <warehouse>-<component>-<source>, which a lane customer naming the source takes.",
@@ -326,6 +328,11 @@ def generated_project_schema(root):
                             "name": {"type": "string", "minLength": 1, "description": "The Kargo Project, and so the namespace of the Warehouse, Stages and ProjectConfig (and, by default, the Warehouse's name); tokens {project} and {product} (project.name), {vendor}, {customer}. Unset, it is project.name. With it project.name is the slug: Application names, the pin key and check names stay. A Kargo Project cannot be renamed: a new name is a new Project with a new Freight history."},
                             "installName": {"type": "string", "minLength": 1, "description": "The middle of the Application names of a customer's install, with project.customers: tokens {project} (project.name), {customer}, {component} (with project.components, where it is required) and {vendor} (where pipeline.project sets it); a companion's is <installName>-<companion>. Default {project}, the customer then in the platform's applicationPrefix. With {project}-{customer} and the prefix <cluster>-, the Applications are <cluster>-<project>-<customer>-<ring suffix>. The Stages watch the same names."},
                             "warehouse": {"type": "string", "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$", "description": "The name of the project's Warehouse, as given: the product, or <product>-<customer> for a product built for each customer. A further source's Warehouse is <warehouse>-<source>, a customer's <warehouse>-<customer>. Unset, project.name. A Warehouse cannot be renamed in place: a new name is a new Warehouse, and its Freight starts again."},
+                            "componentWarehouses": {
+                                "type": "object", "propertyNames": dict(NAME, maxLength=30),
+                                "additionalProperties": component["warehouse"]["properties"]["name"],
+                                "description": "With project.components: the name of a registered component's Warehouse, by component, as given, in place of <warehouse>-<component> (keycloak: keycloak-stable). Its sources' Warehouses keep <warehouse>-<component>-<source>. A name another Warehouse of the project has is refused. A Warehouse cannot be renamed in place: a new name is a new Warehouse, and its Freight starts again. Unset: <warehouse>-<component>.",
+                            },
                             "vendor": dict(project["vendor"], description="Who makes the product: the {vendor} token of name, promotion.pinFile, pinKey, commitMessage, prTitle and graph.applicationName."),
                             "customer": dict(project["customer"], description="Whom this installation is for: the {customer} token, as vendor."),
                             "semver": dict(chart["semver"], description="The platform's range of the project's chart: every Warehouse of the project (project.source, each source, each customer) subscribes within it, the company's range AND this one, and a pin outside it is refused. For a floor below which the platform cannot install the chart, or a ceiling it has not prepared for. Unset, the company's range alone."),

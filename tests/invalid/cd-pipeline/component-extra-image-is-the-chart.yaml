@@ -1,0 +1,39 @@
+# expect: components.keycloak.extraImages[0]: repository registry.example.com/charts/keycloak is also the chart's
+# An extra image from the chart's own repository: the promotion reads each
+# artifact of the Freight by its repository, so the two would be one.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+promotion:
+  pinKey: "pins.{stage}-{customer}-{component}"
+graph:
+  upstreams:
+    prod: [devel]
+projects:
+  - name: shared-sso
+    vendor: shared
+    warehouse:
+      name: sso
+    applications: ["{slug}-{customer}-{component}"]
+    components:
+      keycloak:
+        warehouse:
+          name: keycloak-stable
+        chart:
+          repoURL: oci://registry.example.com/charts/keycloak
+          semver: ">=0.1.0 <2.0.0"
+        extraImages:
+          - repoURL: oci://registry.example.com/charts/keycloak
+            semver: ">=0.1.0 <1.0.0"
+        sources:
+          master:
+            repoURL: oci://preview.example.com/charts/keycloak
+            semver: ">=0.0.0-0"
+      portal:
+        chart:
+          repoURL: oci://registry.example.com/charts/portal
+          semver: ">=0.1.0 <1.0.0"
+    customers:
+      - {name: generic, components: [keycloak, portal]}
+      - {name: globex, components: [keycloak]}
+      - {name: globex-master, components: [keycloak], lane: {source: master}}
+    stageOrder: [devel, prod]

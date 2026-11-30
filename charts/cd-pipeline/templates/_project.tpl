@@ -61,9 +61,19 @@ pipeline to another party may render it elsewhere (createProject: false). */ -}}
 {{- end -}}
 {{- /* A Warehouse per further source, <warehouse>-<source>, with the same
        interval and Freight policy; `warehouse.subscriptions` is `chart`'s alone. */ -}}
+{{- /* A component's Warehouse is named apart where it says so
+       (sourceWarehouses, from components.<component>.warehouse.name), and
+       subscribes to its extra images beside its chart (sourceExtraImages). */ -}}
 {{- $sources := $p.sources | default dict -}}
+{{- $whOf := $p.sourceWarehouses | default dict -}}
+{{- $extraOf := $p.sourceExtraImages | default dict -}}
+{{- $whNames := dict -}}
+{{- if not $p.customerWarehousesOnly -}}{{- $_ := set $whNames $whName "the project's" -}}{{- end -}}
 {{- range $sn := keys $sources | sortAlpha -}}
-{{- include "cd-pipeline.warehouse" (dict "root" $r "name" $name "whName" (printf "%s-%s" $whName $sn) "wh" $wh "chart" (index $sources $sn) "subs" list "where" (printf "sources.%s" $sn) "companions" (index $companionsOf $sn | default $p.companions)) -}}
+{{- $sw := index $whOf $sn | default (printf "%s-%s" $whName $sn) -}}
+{{- if hasKey $whNames $sw -}}{{- fail (printf "cd-pipeline: projects.%s: the Warehouse of %s is named %q, as %s Warehouse is; name the Warehouses apart" $name $sn $sw (index $whNames $sw)) -}}{{- end -}}
+{{- $_ := set $whNames $sw (printf "%s's" $sn) -}}
+{{- include "cd-pipeline.warehouse" (dict "root" $r "name" $name "whName" $sw "wh" $wh "chart" (index $sources $sn) "subs" list "where" (printf "sources.%s" $sn) "companions" (index $companionsOf $sn | default $p.companions) "extraImages" (index $extraOf $sn | default list) "extraWhere" (printf "components.%s.extraImages" $sn)) -}}
 {{- end -}}
 
 {{- /* The credentials a promotion writes back with: one ExternalSecret per project namespace. */ -}}
@@ -125,7 +135,7 @@ pipeline to another party may render it elsewhere (createProject: false). */ -}}
 {{- $ps = deepCopy $p -}}
 {{- $_ := set $ps "chart" (index $sources .) -}}
 {{- with index $companionsOf . -}}{{- $_ := set $ps "companions" . -}}{{- end -}}
-{{- $sw = printf "%s-%s" $whName . -}}
+{{- $sw = index ($p.sourceWarehouses | default dict) . | default (printf "%s-%s" $whName .) -}}
 {{- end -}}
 {{- if $s.from -}}
 {{- $us := (get $stages $s.from).source | default "" -}}
@@ -138,7 +148,8 @@ pipeline to another party may render it elsewhere (createProject: false). */ -}}
 {{/*
 One Warehouse: a chart (or image) subscription to the chart given, unless
 `subs` lists its own. Call with (dict "root" . "name" <project> "whName" ..
-"wh" <warehouse settings> "chart" <chart map> "subs" <list> "where" <key path for messages>).
+"wh" <warehouse settings> "chart" <chart map> "subs" <list> "where" <key path for messages>
+"extraImages" <image subscriptions beside the chart> "extraWhere" <their key path>).
 */}}
 {{- define "cd-pipeline.warehouse" -}}
 {{- $r := .root -}}
@@ -160,6 +171,20 @@ One Warehouse: a chart (or image) subscription to the chart given, unless
 {{- /* Every companion beside the chart: one Freight holds them all. */ -}}
 {{- range $cn := keys (.companions | default dict) | sortAlpha -}}
 {{- $subs = append $subs (include "cd-pipeline.subscription" (dict "name" $name "chart" (index $.companions $cn) "where" (printf "companions.%s" $cn)) | fromYaml) -}}
+{{- end -}}
+{{- /* A component's extra images, after its chart: image subscriptions in
+       the same Freight, which its Stages promote with the chart. Only the
+       chart's pin is written; each image's repository must be its own. */ -}}
+{{- with .extraImages -}}
+{{- $seen := dict (trimPrefix "oci://" (include "cd-pipeline.chartMode" (dict "name" $name "chart" $chart) | fromYaml).repo) "the chart" -}}
+{{- $extraWhere := $.extraWhere | default "extraImages" -}}
+{{- range $n, $img := . -}}
+{{- $where := printf "%s[%d]" $extraWhere $n -}}
+{{- $sub := include "cd-pipeline.subscription" (dict "name" $name "chart" (merge (dict "subscribeAs" "image") $img) "where" $where) | fromYaml -}}
+{{- if hasKey $seen $sub.image.repoURL -}}{{- fail (printf "cd-pipeline: projects.%s.%s: repository %s is also %s's; each artifact of the Freight is read by its repository" $name $where $sub.image.repoURL (index $seen $sub.image.repoURL)) -}}{{- end -}}
+{{- $_ := set $seen $sub.image.repoURL $where -}}
+{{- $subs = append $subs $sub -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- $spec := dict "interval" ($wh.interval | default "5m0s") "freightCreationPolicy" ($wh.freightCreationPolicy | default "Automatic") "subscriptions" $subs -}}
