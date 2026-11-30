@@ -87,7 +87,11 @@ postgres:
   {{- if and (lt $i 15) $pgp.migrations }}
   {{- fail (printf "cd-delivery: products.%s: postgres.migrations needs interface 15, the product declares %d" $name $i) }}
   {{- end }}
-  {{- if or (ge $i 15) ((hasKey $pgp "runtimeRole") | ternary $pgp.runtimeRole true) }}
+  {{- /* The runtime role is the per-install password role. On a shared
+  platform cluster (the explicit interface, postgres.host) the platform's
+  database release owns the roles and they sign in by client certificate
+  (arch D-1795): no runtime role, Secret or generated password is handed. */}}
+  {{- if and (not $pgp.host) (or (ge $i 15) ((hasKey $pgp "runtimeRole") | ternary $pgp.runtimeRole true)) }}
   runtimeRole: {{ printf "%s_app" (replace "-" "_" $name) | quote }}
   runtimePasswordSecret: {{ printf "%s-pg-runtime" $name | quote }}
   runtimePassword:

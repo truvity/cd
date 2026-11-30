@@ -132,10 +132,6 @@ spec:
           host: primary-pg-rw.vendor-shop-generic
           instances: 1
           ownerSecret: primary-pg-role-shop-primary-owner
-          runtimePassword:
-            generate: true
-          runtimePasswordSecret: shop-pg-runtime
-          runtimeRole: shop_app
           serverCASecret: primary-pg-server-ca
           storage: 2Gi
         tier: primary
@@ -248,10 +244,6 @@ spec:
           host: primary-pg-rw.vendor-vault-generic
           instances: 1
           ownerSecret: primary-pg-role-vault-primary-owner
-          runtimePassword:
-            generate: true
-          runtimePasswordSecret: vault-pg-runtime
-          runtimeRole: vault_app
           storage: 2Gi
         tier: primary
     path: .
