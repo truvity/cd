@@ -122,8 +122,8 @@ spec:
       valuesObject:
         access:
           assumeRoleArns:
-          - arn:aws:iam::000000000000:role/devel-vendor-wallet-generic-alpha.app-idp
-          - arn:aws:iam::000000000000:role/devel-vendor-wallet-generic-alpha.app-llm
+          - example-wallet-alpha-idp-role
+          - example-wallet-alpha-llm-role
         events:
           account: wallet
           maxAge: 24h
