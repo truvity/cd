@@ -7,6 +7,7 @@ release it wraps is named in each entry.
 
 ## v0.53.0
 
+- **Behaviour change:** a product with `postgres.host` (the explicit interface) no longer receives `postgres.runtimeRole`, `postgres.runtimePasswordSecret` or `postgres.runtimePassword.generate` in its infrastructure ring. The previous output is restored by not setting the explicit interface: a product that needs the per-install password role stays on its own cluster. No product on the explicit interface is live yet, so nothing deployed moves.
 - **Fixed:** `cd-delivery` no longer hands the infrastructure ring the per-install runtime role (`postgres.runtimeRole`, `runtimePasswordSecret`, `runtimePassword.generate`) to a product on the explicit interface (`products.<name>.postgres.host`). On a shared platform cluster the platform's database release owns the roles and they sign in by client certificate, so the password role was wrong there, and a chart that guards against it (url-shortener-infra 1.57.0: "postgres.runtimePassword.generate is set while postgres.host is set") refused the render. Products without the explicit interface render exactly as before. The `cd-delivery/postgres-interface` and `cd-company/postgres-interface` goldens lose those keys for their interface products; no other golden moves. The packaged `cd-delivery` of `cd-company`, and `cd-company` of `cd-project`, are refreshed.
 
 ## v0.52.0
