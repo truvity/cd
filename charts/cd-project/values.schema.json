@@ -1640,6 +1640,11 @@
               }
             },
             "description": "Kind `static-site` only: the site artifact."
+          },
+          "infraAccess": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "Kind `product` only, platform-owned: the infrastructure ring's `access` block, forwarded verbatim (e.g. `assumeRoleArns`, the cross-account roles the product's -infra role may assume). Not the application ring's `access` (sign-in). Unset: no `access` on the infra ring, as before."
           }
         },
         "required": [],

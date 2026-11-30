@@ -1,0 +1,32 @@
+# The infrastructure ring's own access block (products.<name>.infraAccess),
+# platform-owned: wallet sets two cross-account roles its -infra role may
+# assume, forwarded verbatim to the infra ring as access:; atlas sets none, so
+# its infra ring has no access block, as before.
+platform:
+  clusterName: east
+  argocdNamespace: argocd
+  applicationPrefix: east-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres:
+    instances: 1
+    storage: 2Gi
+  events:
+    url: nats://broker.example:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "{product}"
+products:
+  wallet:
+    pin: 1.0.0
+    interface: 15
+    hostname: wallet.example.com
+    infraAccess:
+      assumeRoleArns:
+        - arn:aws:iam::000000000000:role/devel-vendor-wallet-generic-alpha.app-idp
+        - arn:aws:iam::000000000000:role/devel-vendor-wallet-generic-alpha.app-llm
+  atlas:
+    pin: 1.0.0
+    interface: 15
+    hostname: atlas.example.com
