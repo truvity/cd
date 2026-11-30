@@ -1306,6 +1306,51 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "The Secret holding the CA the server certificate is verified against (key ca.crt); optional in the explicit interface."
+              },
+              "extraDatabases": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9_]{0,30}$"
+                },
+                "description": "A product's further databases on a PostgreSQL cluster the platform shares between products, by name (eudi's kratos, say): each the same explicit interface as the product's own (host, database, ownerSecret and appSecret required, serverCASecret optional), handed to the infrastructure and application rings under postgres.extraDatabases.<name>. Needs the product's own explicit interface (postgres.host and the rest). Unset: nothing new renders.",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "host",
+                    "database",
+                    "ownerSecret",
+                    "appSecret"
+                  ],
+                  "properties": {
+                    "host": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The read-write host of this extra database's cluster."
+                    },
+                    "database": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The extra database on the shared cluster."
+                    },
+                    "ownerSecret": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The Secret holding the extra database's owner role credential (migrations only)."
+                    },
+                    "appSecret": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The Secret holding the extra database's runtime role credential."
+                    },
+                    "serverCASecret": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The Secret holding the CA the server certificate is verified against (key ca.crt); optional."
+                    }
+                  }
+                }
               }
             }
           },
