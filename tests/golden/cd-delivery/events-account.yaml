@@ -1,0 +1,308 @@
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-atlas-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: atlas
+  project: atlas-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: atlas-infra
+      valuesObject:
+        events:
+          account: tenant-atlas
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: atlas
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: atlas-pg-runtime
+          runtimeRole: atlas_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/atlas-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-atlas
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: atlas
+  project: atlas-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: atlas
+      valuesObject:
+        database:
+          app:
+            passwordSecret: atlas-pg-runtime
+            role: atlas_app
+          host: atlas-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: atlas
+        route:
+          enabled: true
+          hostname: atlas.example.com
+        serviceAccount:
+          app:
+            name: atlas
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/atlas
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-shop-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: shop
+  project: shop-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-infra
+      valuesObject:
+        events:
+          account: shop-shared
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shop
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shop-pg-runtime
+          runtimeRole: shop_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-shop
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: shop
+  project: shop-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop
+      valuesObject:
+        database:
+          app:
+            passwordSecret: shop-pg-runtime
+            role: shop_app
+          host: shop-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: shop
+        route:
+          enabled: true
+          hostname: shop.example.com
+        serviceAccount:
+          app:
+            name: shop
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-shop-preview-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: shop-preview
+  project: shop-preview-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-preview-infra
+      valuesObject:
+        events:
+          account: shop-shared
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shop-preview
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shop-preview-pg-runtime
+          runtimeRole: shop_preview_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-shop-preview
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: shop-preview
+  project: shop-preview-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-preview
+      valuesObject:
+        database:
+          app:
+            passwordSecret: shop-preview-pg-runtime
+            role: shop_preview_app
+          host: shop-preview-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: shop-preview
+        route:
+          enabled: true
+          hostname: shop-preview.example.com
+        serviceAccount:
+          app:
+            name: shop-preview
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false

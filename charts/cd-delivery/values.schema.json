@@ -590,6 +590,10 @@
               "platformOwned": {
                 "type": "boolean"
               },
+              "explicitOnly": {
+                "type": "boolean",
+                "description": "Opt-in, with the explicit interface (host, database, ownerSecret and appSecret), which it requires: the application ring is handed postgres: alone, without the per-install database: block (host <name>-infra-pg-rw, its tls, the owner or migration and app credential Secrets). The end-to-end ring is not affected. Unset or false: database: is handed as before, beside postgres:."
+              },
               "runtimeRole": {
                 "type": "boolean",
                 "description": "Defaults to true: the infra chart is handed postgres.runtimeRole, runtimePasswordSecret and runtimePassword.generate. Set false for an infra chart whose postgres schema does not have them; none of the three is sent. Refused at delivery interface 15 or higher, where the runtime role is not optional."
@@ -1004,6 +1008,11 @@
             "type": "object",
             "minProperties": 1,
             "description": "Kind `product` only, platform-owned: the infrastructure ring's `access` block, forwarded verbatim (e.g. `assumeRoleArns`, the cross-account roles the product's -infra role may assume). Not the application ring's `access` (sign-in). Unset: no `access` on the infra ring, as before."
+          },
+          "eventsAccount": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Kind `product` only, platform-owned: the broker account the infrastructure ring is handed as events.account, exactly as given (no tokens), in place of platform.events.account filled with the product's name. For installs that share one account. Unset: platform.events.account, filled, as before."
           }
         },
         "required": [

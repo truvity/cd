@@ -1,0 +1,36 @@
+# products.<name>.eventsAccount: the broker account the infrastructure ring is
+# handed as events.account, taken as given in place of platform.events.account
+# filled with the product's name. shop and shop-preview name one shared
+# account (no tokens are filled, so "{product}" in it would stay literal);
+# atlas names none and keeps the filled template, "tenant-atlas".
+platform:
+  clusterName: east
+  argocdNamespace: argocd
+  applicationPrefix: east-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres:
+    instances: 1
+    storage: 2Gi
+  events:
+    url: nats://broker.example:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "tenant-{product}"
+products:
+  shop:
+    pin: 1.0.0
+    interface: 15
+    hostname: shop.example.com
+    eventsAccount: shop-shared
+  shop-preview:
+    pin: 1.0.0
+    interface: 15
+    hostname: shop-preview.example.com
+    chart: shop
+    eventsAccount: shop-shared
+  atlas:
+    pin: 1.0.0
+    interface: 15
+    hostname: atlas.example.com
