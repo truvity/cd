@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.54.2
 
 - **Added:** two opt-in product keys of `cd-delivery` (and so `cd-company` and `cd-project`). `products.<name>.postgres.explicitOnly`: the application ring of a product on the explicit interface is handed `postgres:` alone, without the per-install `database:` block (`<name>-infra-pg-rw`, its `tls`, the `owner` or `migration` and `app` credential Secrets); it needs the explicit interface and the template refuses it without one. The infrastructure and end-to-end rings are unchanged (the end-to-end ring has no explicit interface). `products.<name>.eventsAccount`: the infrastructure ring's `events.account`, taken exactly as given in place of `platform.events.account` filled with the product's name, for installs that share one broker account; a non-empty string, refused otherwise. Unset, every render is byte-identical: no existing golden moves. New cases `cd-delivery/postgres-explicit-only` and `cd-delivery/events-account` (goldens), fixtures `postgres-explicit-only-without-interface` and `events-account-empty` for `cd-delivery`. The packaged `cd-delivery` of `cd-company` and `cd-company` of `cd-project` are refreshed.
 
