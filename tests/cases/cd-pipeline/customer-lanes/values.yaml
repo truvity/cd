@@ -1,0 +1,53 @@
+# One Kargo Project for a product whose lanes are customers beside the one
+# that runs everywhere (arch SHP-12), with no components: `primary` keeps its
+# whole chain, dev-primary then stage-primary then prod-primary (stage-primary
+# and prod-primary promote by hand, dev-primary on its own); `master` and
+# `alpha` are lanes, one Stage each on the first cluster, dev-master and
+# dev-alpha, each from its own Warehouse (shop-master, shop-alpha on a chart of
+# its own), promoting on their own and onward to nothing. `alpha` is held back
+# from promoting on its own (customers[].noAutoPromote), `master` follows its
+# Warehouse. The project's noAutoPromote, which holds every customer's Stage on
+# a cluster, is unset. Approvers are for each customer's Stages after the
+# first: primary's two, none for a lane.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+promotion:
+  pinFile: "projects/{slug}/{customer}/{stage}/pin.yaml"
+  pinKey: "pin"
+graph:
+  upstreams:
+    stage: [dev]
+    prod: [stage]
+  applicationName: "{stage}-{customer}-{app}"
+  approvers:
+    claims:
+      groups: ["{stage}:{slug}:{customer}:approver"]
+  admins:
+    claims:
+      groups: [platform:admin]
+projects:
+  - name: cd-acme-shop
+    slug: shop
+    vendor: acme
+    warehouse:
+      name: shop
+    chart:
+      repoURL: oci://registry.example.com/charts/shop
+      semver: ">=1.0.0 <2.0.0"
+    customers:
+      - primary
+      - name: master
+        lane: {}
+        chart:
+          repoURL: oci://preview.example.com/charts/shop
+          semver: ">=0.0.0-0"
+      - name: alpha
+        lane: {stage: dev}
+        noAutoPromote: [dev]
+        chart:
+          repoURL: oci://preview.example.com/charts/shop
+          semver: ">=0.0.0-0"
+    access:
+      approvers: true
+      admins: true
+    stageOrder: [dev, stage, prod]

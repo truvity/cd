@@ -29,6 +29,11 @@ The rules, for each Stage of `stageOrder`, in that order:
   project names any source, a Stage with no upstream that is not the first of
   `stageOrder` promotes by pull request, like a hop: it is a later cluster fed
   by a Warehouse of its own, not the project's first.
+- customers: a customer is a chain of Stages along `stageOrder`; a customer
+  with `lane` (also without `components`) is one Stage, the first of
+  `stageOrder`, on its own Warehouse, and `customers[].noAutoPromote` holds
+  the listed Stages of that customer's chain back from promoting on their
+  own, beside the project's `noAutoPromote` (which holds every customer's).
 - components: with `components`, each customer's chains are one for each
   component it takes, on that component's Warehouse (or, for a lane
   customer, its Warehouse of the lane's source, one Stage on the first of
@@ -126,6 +131,12 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- range $cn := $cc | sortAlpha -}}
 {{- if not (hasKey $components $cn) -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.components: %q is not a component of the project (components: %s)" $name $c.name $cn (keys $components | sortAlpha | join ", ")) -}}{{- end -}}
 {{- $chain := dict "name" $c.name "component" $cn "customerBase" $customerBase "lanePath" $lanePath -}}
+{{- with $c.noAutoPromote -}}
+{{- range $st := . -}}
+{{- if not (has $st (ternary (list $laneStage) $order (ne $laneStage ""))) -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.noAutoPromote: %q is not a Stage of the customer's chain (%s)" $name $c.name $st (join ", " (ternary (list $laneStage) $order (ne $laneStage "")))) -}}{{- end -}}
+{{- end -}}
+{{- $_ := set $chain "noAutoPromote" . -}}
+{{- end -}}
 {{- with $laneSource -}}
 {{- if not (hasKey ((index $components $cn).sources | default dict) .) -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.lane.source: %q is not a source of component %s (components.%s.sources)" $name $c.name . $cn $cn) -}}{{- end -}}
 {{- $_ := set $chain "source" (printf "%s-%s" $cn .) -}}
@@ -152,6 +163,22 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- if hasKey $seen $c.name -}}{{- fail (printf "cd-pipeline: projects.%s.customers: %q is listed twice" $name $c.name) -}}{{- end -}}
 {{- $_ := set $seen $c.name true -}}
 {{- if hasKey $srcs $c.name -}}{{- fail (printf "cd-pipeline: projects.%s.customers: %q is also another customer's Warehouse of a source (<customer>-<source>); name the customer or the source apart" $name $c.name) -}}{{- end -}}
+{{- /* A LANE without components: a preview of the customer's own Warehouse,
+       one Stage on the first of stageOrder that promotes on its own and
+       onward to nothing. Another customer keeps its whole chain. A lane's
+       source and name only mean something to components (the Warehouse of a
+       source of each component; the folder `{lanePath}` of its pin). */ -}}
+{{- if hasKey $c "lane" -}}
+{{- range $k := list "source" "name" -}}
+{{- if index $c.lane $k -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.lane.%s needs components: without them a lane takes its customer's own Warehouse" $name $c.name $k) -}}{{- end -}}
+{{- end -}}
+{{- $laneStage := $c.lane.stage | default (first $order) -}}
+{{- if ne $laneStage (first $order) -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.lane.stage: %q is not the first Stage of stageOrder (%s); a lane is a preview on the first Stage alone and never promotes onward" $name $c.name $laneStage (first $order)) -}}{{- end -}}
+{{- $_ := set $c "stages" (list $laneStage) -}}
+{{- end -}}
+{{- range $st := ($c.noAutoPromote | default list) -}}
+{{- if not (has $st ($c.stages | default $order)) -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.noAutoPromote: %q is not a Stage of the customer's chain (%s)" $name $c.name $st (join ", " ($c.stages | default $order))) -}}{{- end -}}
+{{- end -}}
 {{- $_ := set $srcs $c.name ($c.chart | default $p.chart | default dict) -}}
 {{- /* A customer's own semver for a companion, in its Warehouse alone. */ -}}
 {{- with $c.companions -}}
@@ -271,7 +298,7 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- $firsts = append $firsts $sname -}}
 {{- end -}}
 {{- /* The opt-out wins over both rules. */ -}}
-{{- if has $st $noAuto -}}{{- $_ := set $s "noAutoPromote" true -}}
+{{- if or (has $st $noAuto) (has $st ($c.noAutoPromote | default list)) -}}{{- $_ := set $s "noAutoPromote" true -}}
 {{- else if or (not (hasKey $upstream $st)) (has $st $auto) -}}{{- $_ := set $s "autoPromote" true -}}{{- end -}}
 {{- if has $st $noPre -}}{{- $_ := set $s "noPrereleases" true -}}{{- end -}}
 {{- $stChart := $p.chart | default dict -}}

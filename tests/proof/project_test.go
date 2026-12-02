@@ -607,8 +607,18 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 				var list []any
 				for i, c := range customers {
 					entry := map[string]any{"name": c[0]}
+					semver := source["semver"]
+					if own, ok := parity.Map(parity.List(project["customers"])[i])["semver"]; ok {
+						// A customer's own range, in its Warehouse alone.
+						semver = own
+					}
 					if len(source) > 0 {
-						entry["chart"] = map[string]any{"repoURL": c[1], "semver": withPlatformRange(source["semver"].(string), platformRange)}
+						entry["chart"] = map[string]any{"repoURL": c[1], "semver": withPlatformRange(semver.(string), platformRange)}
+					}
+					// The Stages of this customer's chain held back from
+					// promoting on their own.
+					if own, ok := parity.Map(parity.List(project["customers"])[i])["noAutoPromote"]; ok {
+						entry["noAutoPromote"] = own
 					}
 					if own, ok := parity.Map(parity.List(project["customers"])[i])["companions"]; ok {
 						entry["companions"] = own
@@ -618,8 +628,13 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 					if own, ok := parity.Map(parity.List(project["customers"])[i])["components"]; ok {
 						entry["components"] = own
 					}
-					if lane := parity.Map(parity.Map(parity.List(project["customers"])[i])["lane"]); len(lane) > 0 {
-						one := maps.Clone(lane)
+					// A lane without components may be empty ({}): its one Stage is
+					// the first of stageOrder.
+					if lane, ok := parity.Map(parity.List(project["customers"])[i])["lane"]; ok {
+						one := maps.Clone(parity.Map(lane))
+						if one == nil {
+							one = map[string]any{}
+						}
 						if _, ok := one["stage"]; !ok {
 							one["stage"] = parity.List(pipeline["stageOrder"])[0]
 						}

@@ -1,0 +1,14 @@
+# expect: customers.master.noAutoPromote: "stage" is not a Stage of the customer's chain (dev)
+# A lane's chain is its one Stage, so it cannot hold back the second.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+graph:
+  upstreams:
+    stage: [dev]
+projects:
+  - name: shop
+    chart: {repoURL: oci://registry.example.com/charts/shop, semver: ">=1.0.0"}
+    customers:
+      - primary
+      - {name: master, lane: {}, noAutoPromote: [stage]}
+    stageOrder: [dev, stage]

@@ -1,0 +1,14 @@
+# expect: customers.master.lane.stage: "stage" is not the first Stage of stageOrder
+# A lane without components is on the first Stage, like a component's.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+graph:
+  upstreams:
+    stage: [dev]
+projects:
+  - name: shop
+    chart: {repoURL: oci://registry.example.com/charts/shop, semver: ">=1.0.0"}
+    customers:
+      - primary
+      - {name: master, lane: {stage: stage}}
+    stageOrder: [dev, stage]
