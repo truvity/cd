@@ -1,0 +1,14 @@
+# expect: customers.master.lane.name needs components
+# A lane's name is the folder of a component's pin; without components it names nothing.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+graph:
+  upstreams:
+    stage: [dev]
+projects:
+  - name: shop
+    chart: {repoURL: oci://registry.example.com/charts/shop, semver: ">=1.0.0"}
+    customers:
+      - primary
+      - {name: master, lane: {name: preview}}
+    stageOrder: [dev, stage]

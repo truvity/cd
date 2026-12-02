@@ -481,6 +481,7 @@ Call with the chart's root context.
     {{- with $c.companions -}}{{- $_ := set $entry "companions" . -}}{{- end -}}
     {{- with $c.components -}}{{- $_ := set $entry "components" . -}}{{- end -}}
     {{- with $c.lane -}}{{- $_ := set $entry "lane" . -}}{{- end -}}
+    {{- with $c.noAutoPromote -}}{{- $_ := set $entry "noAutoPromote" . -}}{{- end -}}
     {{- /* The customer's chart from each further source it names. */ -}}
     {{- with $c.sources -}}
       {{- $own := dict -}}
@@ -626,6 +627,7 @@ Call with the chart's root context.
     {{- $_ := set $custSources $sn $one -}}
   {{- end -}}
   {{- $cust := dict "name" $c.name "source" $src -}}
+  {{- with $c.noAutoPromote -}}{{- $_ := set $cust "noAutoPromote" . -}}{{- end -}}
   {{- with $c.companions -}}{{- $_ := set $cust "companions" . -}}{{- end -}}
   {{- if $c.sources -}}
     {{- $named := dict -}}
@@ -686,13 +688,28 @@ Call with the chart's root context.
       {{- end -}}
     {{- end -}}
   {{- else -}}
-  {{- range $k := list "components" "lane" -}}
-    {{- if index $c $k -}}
-      {{- fail (printf "cd-project: project.customers.%s.%s needs project.components" $c.name $k) -}}
+  {{- if $c.components -}}
+    {{- fail (printf "cd-project: project.customers.%s.components needs project.components" $c.name) -}}
+  {{- end -}}
+  {{- /* A lane without components: a preview of the customer's own
+         Warehouse, installed on the first cluster alone, one Stage that
+         promotes on its own and nothing onward. Every other customer is
+         installed on every cluster of its chain. */ -}}
+  {{- $laneStage := "" -}}
+  {{- if hasKey $c "lane" -}}
+    {{- range $k := list "source" "name" -}}
+      {{- if index $c.lane $k -}}
+        {{- fail (printf "cd-project: project.customers.%s.lane.%s needs project.components: without them a lane takes its customer's own Warehouse" $c.name $k) -}}
+      {{- end -}}
     {{- end -}}
+    {{- $laneStage = $c.lane.stage | default (first $p.pipeline.stageOrder) -}}
+    {{- if ne $laneStage (first $p.pipeline.stageOrder) -}}
+      {{- fail (printf "cd-project: project.customers.%s.lane.stage: %q is not the first Stage of project.pipeline.stageOrder (%s); a lane is a preview on the first cluster alone and never promotes onward" $c.name $laneStage (first $p.pipeline.stageOrder)) -}}
+    {{- end -}}
+    {{- $_ := set $cust "lane" (dict "stage" $laneStage) -}}
   {{- end -}}
   {{- $customers = append $customers $cust -}}
-  {{- range $cl := $p.clusters -}}
+  {{- range $cl := (ternary (list $laneStage) $p.clusters (ne $laneStage "")) -}}
     {{- $key := include "cd-pipeline.fill" (dict "s" $stageName "tokens" (dict "stage" $cl "customer" $c.name)) -}}
     {{- if not (regexMatch "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$" $key) -}}
       {{- fail (printf "cd-project: pipeline.graph.stageName %q gives %q for customer %s on %s, which is not a Stage name (lower-case letters, digits and -, at most 63; tokens {stage} and {customer})" $stageName $key $c.name $cl) -}}
@@ -709,7 +726,9 @@ Call with the chart's root context.
     {{- if and $ss $p.source -}}
       {{- $isrc = include "cd-project.overSource" (dict "source" $src "over" (index $custSources $ss)) | fromYaml -}}
     {{- end -}}
-    {{- $installs = append $installs (dict "key" $key "cluster" $cl "customer" $c.name "service" (printf "%s-%s" $p.name $c.name) "source" $isrc "stageSource" $ss) -}}
+    {{- $install := dict "key" $key "cluster" $cl "customer" $c.name "service" (printf "%s-%s" $p.name $c.name) "source" $isrc "stageSource" $ss -}}
+    {{- if ne $laneStage "" -}}{{- $_ := set $install "lane" true -}}{{- end -}}
+    {{- $installs = append $installs $install -}}
   {{- end -}}
   {{- end -}}
 {{- else -}}

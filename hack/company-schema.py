@@ -207,13 +207,17 @@ def generated_project_schema(root):
                                         "description": "With project.components (required there): the components this customer takes, each a key of project.components. Each one is an install of its own on each cluster, keyed by its Stage's name (pipeline.graph.stageName, default <cluster>-<customer>-<component>), the service <project>-<customer>-<component>. Not every customer takes every component.",
                                     },
                                     "lane": {
-                                        "type": "object", "additionalProperties": False, "required": ["source"],
+                                        "type": "object", "additionalProperties": False,
                                         "properties": {
-                                            "source": dict(NAME, maxLength=30, description="A source of each component the customer takes (project.components.<component>.sources): the lane's Stages take the Warehouse <warehouse>-<component>-<source>, and its installs every ring from that source's chart."),
-                                            "name": dict(NAME, maxLength=30, description="The lane's name, default source: the customer is named <customer>-<name>; in pipeline.promotion.pinFile, commitMessage and prTitle {customerBase} is <customer> and {lanePath} is <name>/ (for every other customer, the customer itself and \"\"), so a pin file projects/<product>/{customerBase}/{lanePath}{component}/{stage}/pin.yaml puts the lane in a folder below its customer."),
+                                            "source": dict(NAME, maxLength=30, description="With project.components (required there): a source of each component the customer takes (project.components.<component>.sources): the lane's Stages take the Warehouse <warehouse>-<component>-<source>, and its installs every ring from that source's chart. Refused without components."),
+                                            "name": dict(NAME, maxLength=30, description="With project.components: the lane's name, default source: the customer is named <customer>-<name>; in pipeline.promotion.pinFile, commitMessage and prTitle {customerBase} is <customer> and {lanePath} is <name>/ (for every other customer, the customer itself and \"\"), so a pin file projects/<product>/{customerBase}/{lanePath}{component}/{stage}/pin.yaml puts the lane in a folder below its customer."),
                                             "stage": dict(NAME, description="The lane's one cluster: the first Stage of project.pipeline.stageOrder (the default), and no other."),
                                         },
-                                        "description": "With project.components: this customer is a lane, a preview of its components from a further source, named <customer>-<lane> so its Stages, installs and pins are its own. It is installed on the first cluster of project.pipeline.stageOrder alone; its one Stage there takes the components' Warehouses of the source, promotes on its own and promotes nothing onward.",
+                                        "description": "This customer is a lane, a preview installed on the first cluster of project.pipeline.stageOrder alone; its one Stage there promotes on its own and promotes nothing onward, while every other customer keeps its whole chain. With project.components it takes the components' Warehouses of a source (lane.source) and is named <customer>-<lane>, so its Stages, installs and pins are its own. Without components it takes its own Warehouse (its chart, or the project's): an empty lane, {}, or {stage}; a name and source are refused.",
+                                    },
+                                    "noAutoPromote": {
+                                        "type": "array", "uniqueItems": True, "items": dict(NAME),
+                                        "description": "Stages of this customer's chain that do not promote on their own, beside pipeline.noAutoPromote (which holds every customer's): each a cluster of the customer's chain, which is project.pipeline.stageOrder, or the lane's one cluster. A customer's first Stage promotes on its own unless it is listed here.",
                                     },
                                 },
                             },

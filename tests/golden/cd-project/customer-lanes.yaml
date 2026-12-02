@@ -1,0 +1,664 @@
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    acme.example.com/customer: master
+  name: dev-master-shop-infra
+  namespace: cd-acme-shop
+spec:
+  destination:
+    name: dev
+    namespace: shop-master
+  project: dev-master-shop
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-master-infra
+      valuesObject:
+        events:
+          account: shop-master
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shop-master
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shop-master-pg-runtime
+          runtimeRole: shop_master_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://preview.example.com/charts/shop-infra
+    targetRevision: 1.5.0-main.7
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    acme.example.com/customer: master
+  name: dev-master-shop
+  namespace: cd-acme-shop
+spec:
+  destination:
+    name: dev
+    namespace: shop-master
+  project: dev-master-shop
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-master
+      valuesObject:
+        config:
+          greeting: hello master
+        database:
+          app:
+            passwordSecret: shop-master-pg-runtime
+            role: shop_master_app
+          host: shop-master-infra-pg-rw
+        events:
+          url: nats://broker.dev.example.com:4222
+        installName: shop-master
+        route:
+          enabled: true
+          hostname: master.shop.dev.example.com
+        serviceAccount:
+          app:
+            name: shop-master
+        tier: primary
+    path: .
+    repoURL: oci://preview.example.com/charts/shop
+    targetRevision: 1.5.0-main.7
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    acme.example.com/customer: primary
+  name: dev-primary-shop-infra
+  namespace: cd-acme-shop
+spec:
+  destination:
+    name: dev
+    namespace: shop-primary
+  project: dev-primary-shop
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-primary-infra
+      valuesObject:
+        events:
+          account: shop-primary
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shop-primary
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shop-primary-pg-runtime
+          runtimeRole: shop_primary_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop-infra
+    targetRevision: 1.4.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    acme.example.com/customer: primary
+  name: dev-primary-shop
+  namespace: cd-acme-shop
+spec:
+  destination:
+    name: dev
+    namespace: shop-primary
+  project: dev-primary-shop
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-primary
+      valuesObject:
+        config:
+          greeting: hello primary
+        database:
+          app:
+            passwordSecret: shop-primary-pg-runtime
+            role: shop_primary_app
+          host: shop-primary-infra-pg-rw
+        events:
+          url: nats://broker.dev.example.com:4222
+        installName: shop-primary
+        route:
+          enabled: true
+          hostname: primary.shop.dev.example.com
+        serviceAccount:
+          app:
+            name: shop-primary
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop
+    targetRevision: 1.4.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    acme.example.com/customer: primary
+  name: stage-primary-shop-infra
+  namespace: cd-acme-shop
+spec:
+  destination:
+    name: stage
+    namespace: shop-primary
+  project: stage-primary-shop
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-primary-infra
+      valuesObject:
+        events:
+          account: shop-primary
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shop-primary
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shop-primary-pg-runtime
+          runtimeRole: shop_primary_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop-infra
+    targetRevision: 1.3.2
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    acme.example.com/customer: primary
+  name: stage-primary-shop
+  namespace: cd-acme-shop
+spec:
+  destination:
+    name: stage
+    namespace: shop-primary
+  project: stage-primary-shop
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shop-primary
+      valuesObject:
+        database:
+          app:
+            passwordSecret: shop-primary-pg-runtime
+            role: shop_primary_app
+          host: shop-primary-infra-pg-rw
+        events:
+          url: nats://broker.stage.example.com:4222
+        installName: shop-primary
+        route:
+          enabled: true
+          hostname: primary.shop.stage.example.com
+        serviceAccount:
+          app:
+            name: shop-primary
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/shop
+    targetRevision: 1.3.2
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: cd-acme-shop
+  namespace: cd-acme-shop
+spec:
+  promotionPolicies:
+  - autoPromotionEnabled: true
+    stage: dev-primary
+  - autoPromotionEnabled: true
+    stage: dev-master
+  - autoPromotionEnabled: false
+    stage: dev-alpha
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: dev-primary
+  namespace: cd-acme-shop
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/projects/shop/primary/dev/pin.yaml
+          updates:
+          - key: pins.dev-primary
+            value: ${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore(shop): promote ${{ chartFrom(vars.chartRepo).Version }}
+            to dev for primary'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - config:
+          path: ./repo
+          targetBranch: main
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/gitops.git
+      - name: chartRepo
+        value: oci://registry.example.com/charts/shop
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: shop-primary
+    sources:
+      direct: true
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: stage-primary
+  namespace: cd-acme-shop
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - as: gate
+        config:
+          apps:
+          - name: dev-primary-shop
+            namespace: cd-acme-shop
+            waitFor:
+            - health
+            - sync
+            - operation
+        retry:
+          timeout: 10m0s
+        uses: argocd-wait
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/projects/shop/primary/stage/pin.yaml
+          updates:
+          - key: pins.stage-primary
+            value: ${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore(shop): promote ${{ chartFrom(vars.chartRepo).Version }}
+            to stage for primary'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - as: push
+        config:
+          generateTargetBranch: true
+          path: ./repo
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      - as: open-pr
+        config:
+          provider: github
+          repoURL: ${{ vars.gitRepo }}
+          sourceBranch: ${{ outputs.push.branch }}
+          targetBranch: main
+          title: 'chore(shop): promote to stage for primary'
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-open-pr
+      - config:
+          prNumber: ${{ outputs['open-pr'].pr.id }}
+          provider: github
+          repoURL: ${{ vars.gitRepo }}
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+        uses: git-wait-for-pr
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/gitops.git
+      - name: chartRepo
+        value: oci://registry.example.com/charts/shop
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: shop-primary
+    sources:
+      stages:
+      - dev-primary
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: dev-master
+  namespace: cd-acme-shop
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/projects/shop/master/dev/pin.yaml
+          updates:
+          - key: pins.dev-master
+            value: ${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore(shop): promote ${{ chartFrom(vars.chartRepo).Version }}
+            to dev for master'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - config:
+          path: ./repo
+          targetBranch: main
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/gitops.git
+      - name: chartRepo
+        value: oci://preview.example.com/charts/shop
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: shop-master
+    sources:
+      direct: true
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: dev-alpha
+  namespace: cd-acme-shop
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/projects/shop/alpha/dev/pin.yaml
+          updates:
+          - key: pins.dev-alpha
+            value: ${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore(shop): promote ${{ chartFrom(vars.chartRepo).Version }}
+            to dev for alpha'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - config:
+          path: ./repo
+          targetBranch: main
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/gitops.git
+      - name: chartRepo
+        value: oci://preview.example.com/charts/shop
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: shop-alpha
+    sources:
+      direct: true
+
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: shop-alpha
+  namespace: cd-acme-shop
+spec:
+  freightCreationPolicy: Automatic
+  interval: 5m0s
+  subscriptions:
+  - chart:
+      discoveryLimit: 20
+      repoURL: oci://preview.example.com/charts/shop
+      semverConstraint: '>=0.0.0-0'
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: shop-master
+  namespace: cd-acme-shop
+spec:
+  freightCreationPolicy: Automatic
+  interval: 5m0s
+  subscriptions:
+  - chart:
+      discoveryLimit: 20
+      repoURL: oci://preview.example.com/charts/shop
+      semverConstraint: '>=0.0.0-0'
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: shop-primary
+  namespace: cd-acme-shop
+spec:
+  freightCreationPolicy: Automatic
+  interval: 5m0s
+  subscriptions:
+  - chart:
+      discoveryLimit: 20
+      repoURL: oci://registry.example.com/charts/shop
+      semverConstraint: '>=1.0.0 <2.0.0'

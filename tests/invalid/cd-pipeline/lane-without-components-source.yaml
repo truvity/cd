@@ -1,0 +1,14 @@
+# expect: customers.master.lane.source needs components
+# A lane's source is a source of each component; without components the lane takes its own Warehouse.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+graph:
+  upstreams:
+    stage: [dev]
+projects:
+  - name: shop
+    chart: {repoURL: oci://registry.example.com/charts/shop, semver: ">=1.0.0"}
+    customers:
+      - primary
+      - {name: master, lane: {source: preview}}
+    stageOrder: [dev, stage]
