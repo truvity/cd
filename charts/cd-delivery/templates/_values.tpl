@@ -159,7 +159,18 @@ postgres:
   {{- end }}
 events:
   storage: {{ $ev.storage | quote }}
+  {{- /* products.<name>.eventsAccount names the broker account outright, in
+  place of the platform's template (platform.events.account) filled with the
+  install's name: for installs that share one account. Taken as given, no
+  tokens. Unset, the template is filled as before. */}}
+  {{- if hasKey $p "eventsAccount" }}
+  {{- if not (and (kindIs "string" $p.eventsAccount) $p.eventsAccount) }}
+  {{- fail (printf "cd-delivery: products.%s.eventsAccount is a non-empty string, the broker account the infrastructure ring is handed as events.account" $name) }}
+  {{- end }}
+  account: {{ $p.eventsAccount | quote }}
+  {{- else }}
   account: {{ include "cd-delivery.fill" (dict "s" $ev.account "product" $name "cluster" $cluster) | quote }}
+  {{- end }}
   replicas: {{ $ev.replicas }}
   maxAge: {{ $ev.maxAge | quote }}
 {{- end -}}
@@ -187,6 +198,16 @@ tier: {{ $plat.tier | default "primary" | quote }}
 availability: {{ . | quote }}
 {{- end }}
 {{- end }}
+{{- /* products.<name>.postgres.explicitOnly: the application ring is handed
+the explicit interface (postgres:) alone, without the per-install database:
+block below (<name>-infra-pg-rw and its Secrets), which names objects a
+product on a shared platform cluster does not have. It needs the explicit
+interface: without it the ring would get no database at all. */}}
+{{- if $pgp.explicitOnly }}
+{{- if not (or $pgp.host $pgp.database $pgp.ownerSecret $pgp.appSecret $pgp.serverCASecret) }}
+{{- fail (printf "cd-delivery: products.%s: postgres.explicitOnly needs the explicit interface (postgres.host, database, ownerSecret and appSecret): without it the application ring gets no database" $name) }}
+{{- end }}
+{{- else }}
 database:
   host: {{ printf "%s-infra-pg-rw" $name | quote }}
   {{- if and $pgp.serverTLS (ge $i 8) }}
@@ -207,6 +228,7 @@ database:
   app:
     role: {{ printf "%s_app" (replace "-" "_" $name) | quote }}
     passwordSecret: {{ printf "%s-pg-runtime" $name | quote }}
+{{- end }}
 {{- with include "cd-delivery.pgInterface" (dict "name" $name "pgp" $pgp) }}
 postgres:
   {{- . | nindent 2 }}
