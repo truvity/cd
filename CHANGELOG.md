@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.54.3
 
 - **Added:** a lane without components may name its source. `cd-pipeline` and `cd-project`: `customers[].lane.source` was refused without `components`; it is now allowed there, and names a key of `sources` (`project.sources`). The lane's one Stage then takes its customer's Warehouse of that source, `<warehouse>-<customer>-<source>`, whatever `stageSources` names for that cluster, and its install takes the chart and each companion from that source (`project.sources.<source>`, `project.companions.<name>.sources.<source>`). So a project of companions alone can keep every other customer on its released artifact on the first cluster (no `stageSources`) while its lanes take preview builds, each lane from a source of its own (one for every build, one for builds of the main branch alone). `lane.name` stays refused without components, and a `lane.source` that is not a key of `sources` is refused. A split release (`pipeline.project.stages`) keeps a source a lane names. Unset, every render is byte-identical: no existing golden moves. The packaged `cd-pipeline` of `cd-project` is refreshed.
 
