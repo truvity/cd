@@ -24,14 +24,16 @@ The rules, for each Stage of `stageOrder`, in that order:
   metrics gate on the Stages `metricsGateStages` lists.
 - source: `stageSources` for the Stage (a key of `sources`), else none (the
   project's `chart`); with customers, the customer's own source, or its
-  source of that name (`<customer>-<source>`). A Stage and its upstream take
+  source of that name (`<customer>-<source>`); for a lane customer without
+  components, its `lane.source` when it names one, over `stageSources`. A Stage and its upstream take
   the same source. When the
   project names any source, a Stage with no upstream that is not the first of
   `stageOrder` promotes by pull request, like a hop: it is a later cluster fed
   by a Warehouse of its own, not the project's first.
 - customers: a customer is a chain of Stages along `stageOrder`; a customer
   with `lane` (also without `components`) is one Stage, the first of
-  `stageOrder`, on its own Warehouse, and `customers[].noAutoPromote` holds
+  `stageOrder`, on its own Warehouse (or, with `lane.source`, its Warehouse
+  of that source), and `customers[].noAutoPromote` holds
   the listed Stages of that customer's chain back from promoting on their
   own, beside the project's `noAutoPromote` (which holds every customer's).
 - components: with `components`, each customer's chains are one for each
@@ -165,12 +167,15 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- if hasKey $srcs $c.name -}}{{- fail (printf "cd-pipeline: projects.%s.customers: %q is also another customer's Warehouse of a source (<customer>-<source>); name the customer or the source apart" $name $c.name) -}}{{- end -}}
 {{- /* A LANE without components: a preview of the customer's own Warehouse,
        one Stage on the first of stageOrder that promotes on its own and
-       onward to nothing. Another customer keeps its whole chain. A lane's
-       source and name only mean something to components (the Warehouse of a
-       source of each component; the folder `{lanePath}` of its pin). */ -}}
+       onward to nothing. With lane.source (a key of sources) it takes the
+       customer's Warehouse of that source (`<customer>-<source>`) instead,
+       whatever stageSources names for that Stage. Another customer keeps its
+       whole chain. A lane's name only means something to components (the
+       folder `{lanePath}` of its pin). */ -}}
 {{- if hasKey $c "lane" -}}
-{{- range $k := list "source" "name" -}}
-{{- if index $c.lane $k -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.lane.%s needs components: without them a lane takes its customer's own Warehouse" $name $c.name $k) -}}{{- end -}}
+{{- if $c.lane.name -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.lane.name needs components: without them a lane takes its customer's own Warehouse" $name $c.name) -}}{{- end -}}
+{{- with $c.lane.source -}}
+{{- if not (hasKey $named .) -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.lane.source: %q is not a key of sources" $name $c.name .) -}}{{- end -}}
 {{- end -}}
 {{- $laneStage := $c.lane.stage | default (first $order) -}}
 {{- if ne $laneStage (first $order) -}}{{- fail (printf "cd-pipeline: projects.%s.customers.%s.lane.stage: %q is not the first Stage of stageOrder (%s); a lane is a preview on the first Stage alone and never promotes onward" $name $c.name $laneStage (first $order)) -}}{{- end -}}
@@ -306,7 +311,10 @@ The rules, for each Stage of `stageOrder`, in that order:
        stageSources names a source, its customer's Warehouse of that source. */ -}}
 {{- $src := index $srcOf $st | default "" -}}
 {{- if $c.component -}}{{- $src = $c.source -}}
-{{- else if $c.name -}}{{- $src = ternary (printf "%s-%s" $c.name $src) $c.name (ne $src "") -}}{{- end -}}
+{{- else if $c.name -}}
+{{- with dig "lane" "source" "" $c -}}{{- $src = . -}}{{- end -}}
+{{- $src = ternary (printf "%s-%s" $c.name $src) $c.name (ne $src "") -}}
+{{- end -}}
 {{- with $src -}}
 {{- $_ := set $s "source" . -}}
 {{- $stChart = index $sources . -}}

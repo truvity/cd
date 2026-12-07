@@ -1,5 +1,5 @@
-# expect: customers.master.lane.source needs components
-# A lane's source is a source of each component; without components the lane takes its own Warehouse.
+# expect: customers.master.lane.source: "preview" is not a key of sources
+# A lane without components may name a source, and only one of the project's sources; this project names none.
 git:
   repoURL: https://git.example.com/acme/environments.git
 graph:

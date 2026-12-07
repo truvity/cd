@@ -1,5 +1,5 @@
-# expect: project.customers.master.lane.source needs project.components
-# A lane's source is a source of each component; without components the lane takes its own Warehouse.
+# expect: project.customers.master.lane.source: "preview" is not a key of project.sources
+# A lane without components may name a source, and only one of project.sources; this project names none.
 project:
   name: shop
   source:
