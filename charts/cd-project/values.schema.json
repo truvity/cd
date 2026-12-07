@@ -303,7 +303,7 @@
                         "type": "string",
                         "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
                         "maxLength": 30,
-                        "description": "With project.components (required there): a source of each component the customer takes (project.components.<component>.sources): the lane's Stages take the Warehouse <warehouse>-<component>-<source>, and its installs every ring from that source's chart. Refused without components."
+                        "description": "With project.components (required there): a source of each component the customer takes (project.components.<component>.sources): the lane's Stages take the Warehouse <warehouse>-<component>-<source>, and its installs every ring from that source's chart. Without components (optional): a key of project.sources: the lane's Stage takes the customer's Warehouse of that source, <warehouse>-<customer>-<source>, and its install the chart and each companion from that source (project.sources, project.companions.<name>.sources), whatever pipeline.stageSources names for its cluster."
                       },
                       "name": {
                         "type": "string",
@@ -318,7 +318,7 @@
                         "description": "The lane's one cluster: the first Stage of project.pipeline.stageOrder (the default), and no other."
                       }
                     },
-                    "description": "This customer is a lane, a preview installed on the first cluster of project.pipeline.stageOrder alone; its one Stage there promotes on its own and promotes nothing onward, while every other customer keeps its whole chain. With project.components it takes the components' Warehouses of a source (lane.source) and is named <customer>-<lane>, so its Stages, installs and pins are its own. Without components it takes its own Warehouse (its chart, or the project's): an empty lane, {}, or {stage}; a name and source are refused."
+                    "description": "This customer is a lane, a preview installed on the first cluster of project.pipeline.stageOrder alone; its one Stage there promotes on its own and promotes nothing onward, while every other customer keeps its whole chain. With project.components it takes the components' Warehouses of a source (lane.source) and is named <customer>-<lane>, so its Stages, installs and pins are its own. Without components it takes its own Warehouse (its chart, or the project's), or with lane.source its Warehouse of that source: an empty lane, {}, {stage} or {source}; a name is refused."
                   },
                   "noAutoPromote": {
                     "type": "array",

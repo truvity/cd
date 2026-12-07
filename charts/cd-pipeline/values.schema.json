@@ -1099,7 +1099,7 @@
                           "type": "string",
                           "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
                           "maxLength": 30,
-                          "description": "With `components` (required there): a source of each component the customer takes (`components.<component>.sources`): the lane's Stages take `<warehouse>-<component>-<source>`. Refused without components."
+                          "description": "With `components` (required there): a source of each component the customer takes (`components.<component>.sources`): the lane's Stages take `<warehouse>-<component>-<source>`. Without components (optional): a key of `sources`: the lane's Stage takes the customer's Warehouse of that source, `<warehouse>-<customer>-<source>`, whatever `stageSources` names for it."
                         },
                         "name": {
                           "type": "string",
@@ -1113,7 +1113,7 @@
                           "description": "The lane's one Stage: the first Stage of `stageOrder` (the default), and no other."
                         }
                       },
-                      "description": "This customer is a lane, a preview on the first Stage of `stageOrder` alone: its chain is that one Stage, which promotes on its own and promotes nothing onward; every other customer keeps its whole chain. With `components` it takes the components' Warehouses of `source` and must be named `<customer>-<lane>` (`lane.name`, default `source`), so its Stages, Applications and pin keys are its own; in the pin file, commit message and pull request title `{customerBase}` is `<customer>` and `{lanePath}` is `<lane>/` (`\"\"` and the customer itself for a customer that is not a lane), and the default pin file is `versions/{customerBase}/{lanePath}{component}/{stage}.yaml`. Without `components` it takes its own Warehouse `<warehouse>-<customer>` (its `chart`, or the project's), and a `name` or `source` is refused."
+                      "description": "This customer is a lane, a preview on the first Stage of `stageOrder` alone: its chain is that one Stage, which promotes on its own and promotes nothing onward; every other customer keeps its whole chain. With `components` it takes the components' Warehouses of `source` and must be named `<customer>-<lane>` (`lane.name`, default `source`), so its Stages, Applications and pin keys are its own; in the pin file, commit message and pull request title `{customerBase}` is `<customer>` and `{lanePath}` is `<lane>/` (`\"\"` and the customer itself for a customer that is not a lane), and the default pin file is `versions/{customerBase}/{lanePath}{component}/{stage}.yaml`. Without `components` it takes its own Warehouse `<warehouse>-<customer>` (its `chart`, or the project's), or with `source` its Warehouse of that source, `<warehouse>-<customer>-<source>`; a `name` is refused."
                     },
                     "noAutoPromote": {
                       "type": "array",

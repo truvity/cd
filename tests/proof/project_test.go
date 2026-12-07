@@ -85,6 +85,20 @@ func projectCustomers(project map[string]any) [][2]string {
 	return out
 }
 
+// installSource is the further source a customer's install takes on a
+// cluster: a lane customer's own lane.source when it names one (a lane
+// without components), else the cluster's Stage's (stageSource).
+func installSource(project map[string]any, customer, cluster string) string {
+	for _, c := range parity.List(project["customers"]) {
+		if m, ok := c.(map[string]any); ok && m["name"] == customer {
+			if src, _ := parity.Map(m["lane"])["source"].(string); src != "" {
+				return src
+			}
+		}
+	}
+	return stageSource(project, cluster)
+}
+
 // stageSource is the further source a cluster's Stage takes
 // (project.pipeline.stageSources), "" for project.source.
 func stageSource(project map[string]any, cluster string) string {
@@ -279,7 +293,7 @@ func addCompanions(values map[string]any, cluster string, out map[string]any) {
 			if product, ok := parity.Map(values["products"])[key]; ok {
 				facts := maps.Clone(product.(map[string]any))
 				facts["kind"] = "static-site"
-				facts["artifact"] = map[string]any{"ref": strings.TrimPrefix(companionArtifact(parity.Map(companions[cn]), stageSource(project, cluster)), "oci://")}
+				facts["artifact"] = map[string]any{"ref": strings.TrimPrefix(companionArtifact(parity.Map(companions[cn]), installSource(project, in.customer, cluster)), "oci://")}
 				if _, ok := facts["namespace"]; !ok {
 					facts["namespace"] = in.service
 				}
@@ -313,9 +327,9 @@ func installsSlice(values map[string]any, cluster string) map[string]any {
 			if project["source"] == nil {
 				continue
 			}
-			// On a cluster whose Stage takes a further source, the
-			// customer's chart from it.
-			if src := stageSource(project, cluster); src != "" {
+			// On a cluster whose Stage takes a further source, or for a lane
+			// that names its own, the customer's chart from it.
+			if src := installSource(project, c[0], cluster); src != "" {
 				c[1] = customerSourceChart(project, i, src)
 			}
 			service := name + "-" + c[0]
