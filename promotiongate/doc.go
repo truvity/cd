@@ -1,4 +1,4 @@
-// Package promotiongate holds the two Kargo verification checks of a
+// Package promotiongate holds the three Kargo verification checks of a
 // promotion pipeline, as Go instead of shell scripts that need curl and jq in
 // their image:
 //
@@ -9,8 +9,11 @@
 //   - [PromotedVersion]: hold until every target Argo CD Application renders
 //     the promoted chart version, has been compared at it, and is Synced,
 //     Healthy and not mid-operation.
+//   - [E2EOperation]: ask the end-to-end Application what its last sync
+//     operation did, and hold until it ran the suite for the promoted version
+//     and the suite's Job succeeded.
 //
-// Both are a line-for-line port of the shell scripts they replace: the same
+// All are a line-for-line port of the shell scripts they replace: the same
 // environment, the same queries, the same decisions, the same exit codes
 // ([ExitCode]). The jq expressions the scripts ran are re-implemented with
 // jq's own semantics (a value that is null or false is absent; an index into

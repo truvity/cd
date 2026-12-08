@@ -1972,6 +1972,16 @@
               },
               "description": "Stages of project.pipeline.stageOrder that run the platform's metrics gate after a promotion: each names `<slug>-<stage>-metrics-gate` in its verification, and the gate's ServiceAccount, ConfigMap and AnalysisTemplate are the platform's (rendered where the gate runs, never here)."
             },
+            "e2eStages": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "maxLength": 63
+              },
+              "description": "Stages of project.pipeline.stageOrder whose promotion runs the end-to-end Application: each ends with an argocd-update of the Application cd-delivery renders for the end-to-end ring of the Stage's cluster (<applicationPrefix><project><applicationSuffixes.e2e>, `-e2e` where the platform sets none) and checks that the suite ran for the promoted version. The cluster's product must have e2e.enabled, and the project no customers or components. The check's ServiceAccount, Role, RoleBinding, ConfigMap and AnalysisTemplate (`<slug>-<stage>-e2e-operation`) are the platform's (rendered where the check runs, never here)."
+            },
             "noAutoPromote": {
               "type": "array",
               "uniqueItems": true,

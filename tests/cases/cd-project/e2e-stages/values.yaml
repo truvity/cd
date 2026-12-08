@@ -1,0 +1,164 @@
+# The platform's sealed pipeline.project.e2eStages: the Stages whose promotion
+# runs the end-to-end Application. The Application is the one cd-delivery
+# renders for the cluster's end-to-end ring, so the Stage's argocd-update and
+# its operation check name it as that chart does: dev's is
+# `dev-shop-app-e2e` (the platform's applicationSuffixes.e2e `-app-e2e`, the
+# app ring being `dev-shop-app`), stage's `stage-shop-e2e` (no suffixes: the
+# chart's `-e2e`), and not what the graph's applicationName (a name without
+# {app}, as a platform that names the app ring whole sends it) would give.
+# The check's objects are the platform's, never this render's (the kinds guard
+# holds); prod has no Stage of it and nothing changes there.
+project:
+  name: shop
+  source:
+    chart: oci://charts.example.com/acme/shop
+    infraChart: oci://charts.example.com/acme/shop-infra
+    semver: '>=1.0.0 <2.0.0'
+  clusters:
+  - dev
+  - stage
+  - prod
+  pipeline:
+    stageOrder:
+    - dev
+    - stage
+    - prod
+    autoPromote:
+    - dev
+pins:
+  dev: 1.4.0
+  stage: 1.3.2
+  prod: ''
+values:
+  dev:
+    app:
+      config:
+        greeting: hello
+    e2e:
+      config:
+        timeout: 30s
+  stage:
+    app:
+      config:
+        greeting: hello
+  prod:
+    app:
+      config:
+        greeting: hello
+clusters:
+- dev
+- stage
+- prod
+platform:
+  dev:
+    clusterName: dev
+    argocdNamespace: delivery
+    applicationPrefix: dev-
+    applicationSuffixes:
+      infra: -inf
+      app: -app
+      e2e: -app-e2e
+    appProject: '{product}-{cluster}'
+    chartRegistry: oci://registry.example.com/charts
+    postgres:
+      instances: 1
+      storage: 2Gi
+    events:
+      url: nats://broker.dev.example.com:4222
+      storage: file
+      replicas: 1
+      maxAge: 24h
+      account: '{product}'
+    cloud:
+      accountID: EXAMPLE_ACCOUNT
+      region: example-region
+      iamNameTemplate: '{cluster}-{product}'
+      bucketNameTemplate: '{cluster}-{slug}'
+    e2e:
+      mode: full
+  stage:
+    clusterName: stage
+    argocdNamespace: delivery
+    applicationPrefix: stage-
+    appProject: '{product}-{cluster}'
+    chartRegistry: oci://registry.example.com/charts
+    availability: high
+    postgres:
+      instances: 2
+      storage: 4Gi
+    events:
+      url: nats://broker.stage.example.com:4222
+      storage: file
+      replicas: 2
+      maxAge: 24h
+      account: '{product}'
+    cloud:
+      accountID: EXAMPLE_ACCOUNT
+      region: example-region
+      iamNameTemplate: '{cluster}-{product}'
+      bucketNameTemplate: '{cluster}-{slug}'
+    e2e:
+      mode: full
+  prod:
+    clusterName: prod
+    argocdNamespace: delivery
+    applicationPrefix: prod-
+    appProject: '{product}-{cluster}'
+    chartRegistry: oci://registry.example.com/charts
+    availability: high
+    postgres:
+      instances: 3
+      storage: 8Gi
+    events:
+      url: nats://broker.prod.example.com:4222
+      storage: file
+      replicas: 3
+      maxAge: 72h
+      account: '{product}'
+products:
+  dev:
+    interface: 15
+    hostname: shop.dev.example.com
+    bucketSlug: shop
+    e2e:
+      enabled: true
+      kargoStage: shop:dev
+      events:
+        url: nats://broker.dev.example.com:4222
+  stage:
+    interface: 15
+    hostname: shop.stage.example.com
+    bucketSlug: shop
+    e2e:
+      enabled: true
+      kargoStage: shop:stage
+      events:
+        url: nats://broker.stage.example.com:4222
+  prod:
+    interface: 15
+    hostname: shop.example.com
+pipeline:
+  project:
+    e2eStages:
+    - dev
+    - stage
+  argocd:
+    namespace: delivery
+  git:
+    repoURL: https://git.example.com/acme/shop-delivery.git
+  promotion:
+    branch: main
+    pinFile: pins/{stage}.yaml
+    commitMessage: 'chore({project}): promote {version} to {stage}'
+    prTitle: 'chore({project}): promote to {stage}'
+    prLabels:
+    - promotion
+  graph:
+    applicationName: '{stage}-shop-app'
+    upstreams:
+      stage:
+      - dev
+      prod:
+      - stage
+    promotedVersion: true
+platformDigest: "0b9e2559969419f665bc2519f062ea87b685c4b92d52d8f1d672945cf66c173d"

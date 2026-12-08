@@ -1,0 +1,28 @@
+# The end-to-end Application of a derived Stage named whole (`e2eApplications`,
+# by Stage), for a caller that knows the name cd-delivery renders: the graph's
+# own would be `graph.applicationName` over `<slug>-e2e`, and an
+# applicationName that names the app ring whole (no {app}) gives the app ring's
+# name for it. dev's is `dev-shop-app-e2e`, prod's `prod-shop-e2e`; a Stage
+# that `e2eStages` lists and `e2eApplications` does not (stage) keeps the
+# graph's.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+promotedVersion:
+  objects: false
+graph:
+  upstreams:
+    stage: [dev]
+    prod: [stage]
+  applicationName: "{stage}-shop-app"
+  promotedVersion: true
+projects:
+  - name: shop
+    pinKey: shop
+    chart:
+      repoURL: oci://registry.example.com/charts/shop
+      semver: ">=1.0.0 <2.0.0"
+    stageOrder: [dev, stage, prod]
+    e2eStages: [dev, stage, prod]
+    e2eApplications:
+      dev: dev-shop-app-e2e
+      prod: prod-shop-e2e

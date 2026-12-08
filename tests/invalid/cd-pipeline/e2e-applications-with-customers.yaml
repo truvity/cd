@@ -1,0 +1,16 @@
+# expect: projects.shop.e2eApplications: a customer's or a component's Stage has an end-to-end Application of its own
+# One name per Stage cannot name the end-to-end Application of each customer's Stage.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+projects:
+  - name: shop
+    pinKey: shop
+    chart:
+      repoURL: oci://registry.example.com/charts/shop
+      semver: ">=1.0.0 <2.0.0"
+    customers:
+      - name: globex
+    stageOrder: [dev]
+    e2eStages: [dev]
+    e2eApplications:
+      dev: dev-shop-e2e

@@ -1,0 +1,14 @@
+# expect: projects.shop.e2eApplications.prod: "prod" is not a Stage that e2eStages lists
+# An end-to-end Application is named for a Stage that does not run one.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+projects:
+  - name: shop
+    pinKey: shop
+    chart:
+      repoURL: oci://registry.example.com/charts/shop
+      semver: ">=1.0.0 <2.0.0"
+    stageOrder: [dev, prod]
+    e2eStages: [dev]
+    e2eApplications:
+      prod: prod-shop-e2e

@@ -1,0 +1,515 @@
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kargo-verify-devel
+  namespace: shop
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kargo-verify-prod
+  namespace: shop
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kargo-verify-shop-devel
+  namespace: argocd
+rules:
+- apiGroups:
+  - argoproj.io
+  resourceNames:
+  - shop
+  resources:
+  - applications
+  verbs:
+  - get
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kargo-verify-shop-devel-e2e
+  namespace: argocd
+rules:
+- apiGroups:
+  - argoproj.io
+  resourceNames:
+  - shop-e2e
+  resources:
+  - applications
+  verbs:
+  - get
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kargo-verify-shop-prod-e2e
+  namespace: argocd
+rules:
+- apiGroups:
+  - argoproj.io
+  resourceNames:
+  - prod-shop-e2e
+  resources:
+  - applications
+  verbs:
+  - get
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kargo-verify-shop-devel
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kargo-verify-shop-devel
+subjects:
+- kind: ServiceAccount
+  name: kargo-verify-devel
+  namespace: shop
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kargo-verify-shop-devel-e2e
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kargo-verify-shop-devel-e2e
+subjects:
+- kind: ServiceAccount
+  name: kargo-verify-devel
+  namespace: shop
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: kargo-verify-shop-prod-e2e
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kargo-verify-shop-prod-e2e
+subjects:
+- kind: ServiceAccount
+  name: kargo-verify-prod
+  namespace: shop
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: shop-devel-promoted-version
+  namespace: shop
+spec:
+  args:
+  - name: chart-version
+  metrics:
+  - count: 1
+    failureLimit: 0
+    name: promoted-version
+    provider:
+      job:
+        spec:
+          activeDeadlineSeconds: 1920
+          backoffLimit: 0
+          template:
+            spec:
+              containers:
+              - command:
+                - /ko-app/promotion-gate
+                - promoted-version
+                env:
+                - name: APPS
+                  value: shop
+                - name: CHART_REPO
+                  value: oci://registry.example.com/charts/shop
+                - name: CHART_NAME
+                  value: ""
+                - name: EXPECTED
+                  value: v{{args.chart-version}}
+                - name: WAIT_SECONDS
+                  value: "1800"
+                - name: POLL_SECONDS
+                  value: "10"
+                image: ghcr.io/truvity/cd/promotion-gate:v0.0.0
+                name: check
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                    - ALL
+              restartPolicy: Never
+              securityContext:
+                runAsGroup: 65532
+                runAsNonRoot: true
+                runAsUser: 65532
+                seccompProfile:
+                  type: RuntimeDefault
+              serviceAccountName: kargo-verify-devel
+          ttlSecondsAfterFinished: 21600
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: shop-devel-e2e-operation
+  namespace: shop
+spec:
+  args:
+  - name: chart-version
+  metrics:
+  - count: 1
+    failureLimit: 0
+    name: e2e-operation
+    provider:
+      job:
+        spec:
+          activeDeadlineSeconds: 1920
+          backoffLimit: 0
+          template:
+            spec:
+              containers:
+              - command:
+                - /ko-app/promotion-gate
+                - e2e-operation
+                env:
+                - name: APP
+                  value: shop-e2e
+                - name: EXPECTED
+                  value: v{{args.chart-version}}
+                - name: WAIT_SECONDS
+                  value: "1800"
+                - name: POLL_SECONDS
+                  value: "10"
+                image: ghcr.io/truvity/cd/promotion-gate:v0.0.0
+                name: check
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                    - ALL
+              restartPolicy: Never
+              securityContext:
+                runAsGroup: 65532
+                runAsNonRoot: true
+                runAsUser: 65532
+                seccompProfile:
+                  type: RuntimeDefault
+              serviceAccountName: kargo-verify-devel
+          ttlSecondsAfterFinished: 21600
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: shop-prod-e2e-operation
+  namespace: shop
+spec:
+  args:
+  - name: chart-version
+  metrics:
+  - count: 1
+    failureLimit: 0
+    name: e2e-operation
+    provider:
+      job:
+        spec:
+          activeDeadlineSeconds: 1920
+          backoffLimit: 0
+          template:
+            spec:
+              containers:
+              - command:
+                - /ko-app/promotion-gate
+                - e2e-operation
+                env:
+                - name: APP
+                  value: prod-shop-e2e
+                - name: EXPECTED
+                  value: v{{args.chart-version}}
+                - name: WAIT_SECONDS
+                  value: "1800"
+                - name: POLL_SECONDS
+                  value: "10"
+                image: ghcr.io/truvity/cd/promotion-gate:v0.0.0
+                name: check
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                    - ALL
+              restartPolicy: Never
+              securityContext:
+                runAsGroup: 65532
+                runAsNonRoot: true
+                runAsUser: 65532
+                seccompProfile:
+                  type: RuntimeDefault
+              serviceAccountName: kargo-verify-prod
+          ttlSecondsAfterFinished: 21600
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  name: shop
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: shop
+  namespace: shop
+spec:
+  promotionPolicies:
+  - autoPromotionEnabled: true
+    stage: devel
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: devel
+  namespace: shop
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/clusters/devel/pins.yaml
+          updates:
+          - key: pins.shop
+            value: v${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore: promote shop ${{ chartFrom(vars.chartRepo).Version }} to
+            devel'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - config:
+          path: ./repo
+          targetBranch: main
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      - as: e2e
+        config:
+          apps:
+          - name: shop-e2e
+            namespace: argocd
+        retry:
+          timeout: 25m0s
+        uses: argocd-update
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/environments.git
+      - name: chartRepo
+        value: oci://registry.example.com/charts/shop
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: shop
+    sources:
+      direct: true
+  verification:
+    analysisTemplates:
+    - name: shop-devel-promoted-version
+    - name: shop-devel-e2e-operation
+    args:
+    - name: chart-version
+      value: ${{ chartFrom("oci://registry.example.com/charts/shop").Version }}
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: prod
+  namespace: shop
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - as: gate
+        config:
+          apps:
+          - name: shop
+            namespace: argocd
+            waitFor:
+            - health
+            - sync
+            - operation
+        retry:
+          timeout: 10m0s
+        uses: argocd-wait
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/clusters/prod/pins.yaml
+          updates:
+          - key: pins.shop
+            value: v${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore: promote shop ${{ chartFrom(vars.chartRepo).Version }} to
+            prod'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - as: push
+        config:
+          generateTargetBranch: true
+          path: ./repo
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      - as: open-pr
+        config:
+          provider: github
+          repoURL: ${{ vars.gitRepo }}
+          sourceBranch: ${{ outputs.push.branch }}
+          targetBranch: main
+          title: 'chore: promote shop to prod'
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-open-pr
+      - config:
+          prNumber: ${{ outputs['open-pr'].pr.id }}
+          provider: github
+          repoURL: ${{ vars.gitRepo }}
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+        uses: git-wait-for-pr
+      - as: e2e
+        config:
+          apps:
+          - name: prod-shop-e2e
+            namespace: argocd
+        retry:
+          timeout: 25m0s
+        uses: argocd-update
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/environments.git
+      - name: chartRepo
+        value: oci://registry.example.com/charts/shop
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: shop
+    sources:
+      stages:
+      - devel
+  verification:
+    analysisTemplates:
+    - name: shop-prod-e2e-operation
+    args:
+    - name: chart-version
+      value: ${{ chartFrom("oci://registry.example.com/charts/shop").Version }}
+
+
+---
+# Source: cd-pipeline/templates/objects.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: shop
+  namespace: shop
+spec:
+  freightCreationPolicy: Automatic
+  interval: 5m0s
+  subscriptions:
+  - chart:
+      discoveryLimit: 20
+      repoURL: oci://registry.example.com/charts/shop
+      semverConstraint: '>=1.0.0 <2.0.0'
