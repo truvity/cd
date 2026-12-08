@@ -304,18 +304,33 @@ Call with (dict "root" . "p" <project> "s" <stage> "stages" <name -> stage> "slu
 {{- $at := printf "%s-%s-e2e-operation" $slug $s.name -}}
 {{- $ns := $v.argocd.namespace -}}
 {{- $templates = append $templates $at -}}
+{{- /* With promotedVersion.objects false the Stage only names the check
+       (`<slug>-<stage>-e2e-operation`, its `chart-version` argument): its
+       ServiceAccount, Role, RoleBinding, ConfigMap and AnalysisTemplate are
+       rendered by whoever owns the cluster the check runs on, under the
+       same names, as the promoted-version check's are, and no image is
+       needed here. */ -}}
+{{- if ne (toString $pv.objects) "false" -}}
 {{- /* The promoted-version check renders this ServiceAccount when it is on and renders its objects. */ -}}
-{{- if or (not $verif.promotedVersion) (eq (toString ($v.promotedVersion | default dict).objects) "false") -}}
+{{- if not $verif.promotedVersion -}}
 {{- include "cd-pipeline.doc" (dict "apiVersion" "v1" "kind" "ServiceAccount" "metadata" (include "cd-pipeline.meta" (dict "root" $r "name" $sa "ns" $name "wave" $w.config) | fromYaml)) -}}
 {{- end -}}
 {{- include "cd-pipeline.doc" (dict "apiVersion" "rbac.authorization.k8s.io/v1" "kind" "Role" "metadata" (include "cd-pipeline.meta" (dict "root" $r "name" $role "ns" $ns "wave" $w.config) | fromYaml) "rules" (list (dict "apiGroups" (list "argoproj.io") "resources" (list "applications") "resourceNames" (list $app) "verbs" (list "get")))) -}}
 {{- include "cd-pipeline.doc" (dict "apiVersion" "rbac.authorization.k8s.io/v1" "kind" "RoleBinding" "metadata" (include "cd-pipeline.meta" (dict "root" $r "name" $role "ns" $ns "wave" $w.config) | fromYaml) "roleRef" (dict "apiGroup" "rbac.authorization.k8s.io" "kind" "Role" "name" $role) "subjects" (list (dict "kind" "ServiceAccount" "name" $sa "namespace" $name))) -}}
-{{- include "cd-pipeline.doc" (dict "apiVersion" "v1" "kind" "ConfigMap" "metadata" (include "cd-pipeline.meta" (dict "root" $r "name" $cm "ns" $name "wave" $w.config) | fromYaml) "data" (dict "verify-e2e-operation.sh" ($r.Files.Get "files/verify-e2e-operation.sh"))) -}}
-{{- $env := list (dict "name" "APP" "value" $app) (dict "name" "EXPECTED" "value" (printf "%s%s" $prefix "{{args.chart-version}}")) (dict "name" "WAIT_SECONDS" "value" (toString (int $pv.waitSeconds))) (dict "name" "POLL_SECONDS" "value" (toString (int $pv.pollSeconds))) (dict "name" "JQ" "value" "/opt/jq/jq") -}}
+{{- $env := list (dict "name" "APP" "value" $app) (dict "name" "EXPECTED" "value" (printf "%s%s" $prefix "{{args.chart-version}}")) (dict "name" "WAIT_SECONDS" "value" (toString (int $pv.waitSeconds))) (dict "name" "POLL_SECONDS" "value" (toString (int $pv.pollSeconds))) -}}
+{{- /* The script reads the Application with jq; the Go check needs none. */ -}}
+{{- if not $pv.gateImage -}}{{- $env = append $env (dict "name" "JQ" "value" "/opt/jq/jq") -}}{{- end -}}
 {{- if ne $ns "argocd" -}}{{- $env = append $env (dict "name" "ARGOCD_NAMESPACE" "value" $ns) -}}{{- end -}}
+{{- if $pv.gateImage -}}
+{{- /* The Go check (truvity/cd's promotion-gate image): no script, no jq. */ -}}
+{{- include "cd-pipeline.jobCheck" (dict "root" $r "name" $at "ns" $name "metric" "e2e-operation" "args" (list "chart-version") "sa" $sa "image" $pv.gateImage "command" (list "/ko-app/promotion-gate" "e2e-operation") "env" $env "deadline" (add (int $pv.waitSeconds) $v.jobs.headroomSeconds)) -}}
+{{- else -}}
+{{- include "cd-pipeline.doc" (dict "apiVersion" "v1" "kind" "ConfigMap" "metadata" (include "cd-pipeline.meta" (dict "root" $r "name" $cm "ns" $name "wave" $w.config) | fromYaml) "data" (dict "verify-e2e-operation.sh" ($r.Files.Get "files/verify-e2e-operation.sh"))) -}}
 {{- $mounts := list (dict "name" "script" "mountPath" "/scripts" "readOnly" true) (dict "name" "jq-tool" "mountPath" "/opt/jq" "readOnly" true) -}}
 {{- $vols := list (include "cd-pipeline.scriptVolume" (dict "configMap" $cm) | fromYaml) (dict "name" "jq-tool" "image" (dict "reference" (required "cd-pipeline: promotedVersion.jqImage is required" $pv.jqImage) "pullPolicy" "IfNotPresent")) -}}
 {{- include "cd-pipeline.jobCheck" (dict "root" $r "name" $at "ns" $name "metric" "e2e-operation" "args" (list "chart-version") "sa" $sa "image" (required "cd-pipeline: promotedVersion.image is required" $pv.image) "command" (list "/bin/sh" "/scripts/verify-e2e-operation.sh") "env" $env "mounts" $mounts "volumes" $vols "deadline" (add (int $pv.waitSeconds) $v.jobs.headroomSeconds)) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{- /* The metrics gate (verification.metricsGate), then the Job checks of the project's own. */ -}}

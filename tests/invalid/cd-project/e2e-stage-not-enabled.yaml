@@ -1,0 +1,77 @@
+# expect: products.stage.e2e.enabled is not true
+# The platform names an end-to-end Stage whose cluster has no end-to-end Application (products.stage.e2e.enabled is not set).
+project:
+  name: shop
+  source:
+    chart: oci://registry.example.com/charts/shop
+    semver: '>=1.0.0 <2.0.0'
+  clusters:
+  - dev
+  - stage
+  pipeline:
+    stageOrder:
+    - dev
+    - stage
+pins:
+  dev: 1.2.3
+  stage: 1.2.0
+values:
+  dev:
+    app:
+      config:
+        greeting: hello
+clusters:
+- dev
+- stage
+platform:
+  dev:
+    clusterName: dev
+    argocdNamespace: argocd
+    applicationPrefix: dev-
+    appProject: '{product}-{cluster}'
+    chartRegistry: oci://registry.example.com/charts
+    postgres:
+      instances: 1
+      storage: 2Gi
+    events:
+      url: nats://broker.example.com:4222
+      storage: file
+      replicas: 1
+      maxAge: 24h
+      account: '{product}'
+  stage:
+    clusterName: stage
+    argocdNamespace: argocd
+    applicationPrefix: stage-
+    appProject: '{product}-{cluster}'
+    chartRegistry: oci://registry.example.com/charts
+    postgres:
+      instances: 1
+      storage: 2Gi
+    events:
+      url: nats://broker.example.com:4222
+      storage: file
+      replicas: 1
+      maxAge: 24h
+      account: '{product}'
+products:
+  dev:
+    interface: 15
+    hostname: shop.dev.example.com
+  stage:
+    interface: 15
+    hostname: shop.stage.example.com
+pipeline:
+  project:
+    e2eStages:
+    - stage
+  graph:
+    upstreams:
+      stage:
+      - dev
+    promotedVersion: true
+  git:
+    repoURL: https://git.example.com/acme/shop-delivery.git
+  promotion:
+    pinFile: pins/{stage}.yaml
+platformDigest: 136dedd37f445f925bbc0ac236a1a6f4815b2f774dfbde4ac638d9e73bc7ecb9

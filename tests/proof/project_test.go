@@ -598,6 +598,22 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 			if gated := parity.List(kargo["metricsGateStages"]); len(gated) > 0 {
 				p["metricsGateStages"] = gated
 			}
+			// The platform's end-to-end Stages, each with the Application
+			// cd-delivery renders for its cluster's end-to-end ring:
+			// <applicationPrefix><project><applicationSuffixes.e2e or -e2e>.
+			if staged := parity.List(kargo["e2eStages"]); len(staged) > 0 {
+				p["e2eStages"] = staged
+				names := map[string]any{}
+				for _, stage := range staged {
+					plat := parity.Map(parity.Map(values["platform"])[stage.(string)])
+					suffix := "-e2e"
+					if s, ok := parity.Map(plat["applicationSuffixes"])["e2e"]; ok {
+						suffix = s.(string)
+					}
+					names[stage.(string)] = plat["applicationPrefix"].(string) + project["name"].(string) + suffix
+				}
+				p["e2eApplications"] = names
+			}
 			fill := []string{"{project}", project["name"].(string), "{product}", project["name"].(string)}
 			for _, key := range []string{"vendor", "customer"} {
 				if v, ok := kargo[key]; ok {
@@ -790,7 +806,7 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 			// cd-project names the promoted-version check and never renders
 			// its objects: the same as cd-pipeline with objects false.
 			settings["promotedVersion"] = map[string]any{"objects": false}
-			// So does the metrics gate.
+			// So does the metrics gate, and the end-to-end operation check.
 			settings["metricsGate"] = map[string]any{"objects": false}
 			settings["projects"] = []any{p}
 			want := documents(t, parity.Template(t, helm, "pipeline", "../../charts/cd-pipeline", settings))

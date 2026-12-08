@@ -5,6 +5,7 @@
 //
 //	promotion-gate metrics-gate       the bake-window metrics gate
 //	promotion-gate promoted-version   the promoted-version check
+//	promotion-gate e2e-operation      the end-to-end operation check
 //
 // See the promotiongate package for the checks and their environment.
 package main
@@ -20,7 +21,7 @@ import (
 	"github.com/truvity/cd/promotiongate"
 )
 
-const usage = `usage: promotion-gate metrics-gate|promoted-version
+const usage = `usage: promotion-gate metrics-gate|promoted-version|e2e-operation
 
 Configured by the environment; see the promotiongate package.`
 
@@ -62,6 +63,13 @@ func run(ctx context.Context, cmd string) error {
 		}
 
 		return promotiongate.PromotedVersion(ctx, cfg)
+	case "e2e-operation":
+		cfg, err := promotiongate.E2EOperationConfigFromEnv(os.LookupEnv)
+		if err != nil {
+			return err
+		}
+
+		return promotiongate.E2EOperation(ctx, cfg)
 	default:
 		return &promotiongate.ExitError{Code: promotiongate.ExitUsage, Err: fmt.Errorf("unknown check %q\n%s", cmd, usage)}
 	}

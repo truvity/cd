@@ -1785,6 +1785,14 @@
             "minLength": 1,
             "description": "The end-to-end application, through graph.applicationName; default <slug>-e2e."
           },
+          "e2eApplications": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The end-to-end Application of a Stage, by Stage, whole: used as given in place of e2eApplication through graph.applicationName, for a caller that knows the name cd-delivery renders. Each key is a Stage that e2eStages lists; not with customers or components."
+          },
           "metricsGateStages": {
             "type": "array",
             "items": {

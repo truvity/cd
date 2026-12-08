@@ -569,7 +569,7 @@ and per project `name`, `stages` (or `stageOrder`, see [Derived Stages](#derived
 | `projects[].warehouse` | `name` (default the project's), `interval` (`5m0s`), `freightCreationPolicy` (`Automatic`), `subscriptions`, `freightCreationCriteria`. `freightCreationCriteria.expression` (required, non-empty) is rendered verbatim as the Warehouse's `spec.freightCreationCriteria`: Kargo creates Freight from a discovery only when the expression is true, for instance `imageFrom('repo-a')?.Tag == imageFrom('repo-b')?.Tag` over two `subscriptions`, so the two images move together. It applies to the project's own Warehouse alone, not to the Warehouses of `sources`; needs a Kargo that supports it (1.11 does). Unset, nothing is rendered (`tests/cases/cd-pipeline/freight-creation-criteria`). |
 | `projects[].access.subjects[]` | `name`, `claims`, `stages`, `approve`. |
 | `projects[].access.approvers`, `.admins` | With `stageOrder`: derive one approver subject per Stage after the first, or one admin subject (see [Derived Stages](#derived-stages)). |
-| `projects[].stageOrder` and the keys it reads | `upstreams`, `autoPromote`, `noAutoPromote`, `noPrereleases`, `stageSources`, `applications`, `applicationsByStage`, `e2eStages`, `e2eApplication`, `metricsGateStages`: see [Derived Stages](#derived-stages). |
+| `projects[].stageOrder` and the keys it reads | `upstreams`, `autoPromote`, `noAutoPromote`, `noPrereleases`, `stageSources`, `applications`, `applicationsByStage`, `e2eStages`, `e2eApplication`, `e2eApplications`, `metricsGateStages`: see [Derived Stages](#derived-stages). |
 | `projects[].metricsGate` | The project's metrics-gate inputs: `namespace` and `release` of the workload (default the slug), `e2eJobRequired` (default true). |
 | `projects[].stages[]` | `name`, `from` (the upstream Stage; none means Freight straight from the Warehouse), `source` (a key of `sources`; none means `chart`; a Stage and its upstream take the same one), `autoPromote`, `noAutoPromote` (the ProjectConfig names the Stage with `autoPromotionEnabled: false`, over `autoPromote`), `noPrereleases` (the Stage's promotion refuses a version with a prerelease part; not with `promotionTemplate`), `applications`, `mode` (`pr` after the first Stage, `direct` for it), `verification`, `promotionTemplate`, `e2eApplication` (an Application that runs the end-to-end suite as a sync hook: the promotion ends with an `argocd-update` step on it, `retry.timeout` `25m0s`, and a check requires the Application to pin the promoted version, its last operation to have Succeeded, with the synced revisions equal to the revisions the Application resolves to (for an OCI chart both are digests, never the version string), and the suite Job of that version to have succeeded (a Sync-hook Job of the operation with `hookPhase` `Succeeded`, or, before `e2e.hook` is on, a Healthy tracked Job); the step is refused by Kargo unless the Application carries `kargo.akuity.io/authorized-stage` for this Stage, which is `products.<name>.e2e.kargoStage` in `cd-delivery`; it is not listed in `applications`; needs `promotedVersion.image` and `.jqImage`). |
 
@@ -601,7 +601,11 @@ own `upstreams` replaces the entries it names. Then, for each Stage of
   slug, each named through `graph.applicationName` (tokens `{stage}`, `{app}`
   and the [project tokens](#project-tokens));
 - on the Stages `e2eStages` lists, `e2eApplication` (default `<slug>-e2e`,
-  through the same name) is its end-to-end Application;
+  through the same name) is its end-to-end Application, or, where
+  `e2eApplications.<stage>` names the Stage, that name whole (for a caller that
+  knows the name cd-delivery renders, as cd-project does; each key is a Stage
+  `e2eStages` lists, and not with customers or components,
+  `tests/cases/cd-pipeline/e2e-applications`);
 - it runs the promoted-version check when `graph.promotedVersion` is true, and
   the metrics gate on the Stages `metricsGateStages` lists;
 - it takes the source `stageSources.<stage>` names, else `chart`.
@@ -872,11 +876,34 @@ replaces it.
 that image with `/ko-app/promotion-gate promoted-version` and the same
 environment (`JQ` aside), and the chart renders no script ConfigMap and no jq
 volume for it, so neither `promotedVersion.image` nor `.jqImage` is needed by
-it (the end-to-end operation check still uses both). The image is
+it. The end-to-end operation check takes the same switch, `/ko-app/promotion-gate
+e2e-operation` (below). The image is
 `ghcr.io/truvity/cd/promotion-gate:<release>`, built from this repository's
 `cmd/promotion-gate` at every tag; the check decides exactly as the script
 does (`promotiongate.PromotedVersion`). Empty, the default: the script, and
 the render is unchanged.
+
+The same image's `e2e-operation` subcommand is the end-to-end operation check
+(`promotiongate.E2EOperation`, a port of `files/verify-e2e-operation.sh`): a
+Stage with an `e2eApplication` ends its promotion with an `argocd-update` of
+that Application, and the check reads it with the pod's ServiceAccount and
+holds until its spec pins the promoted version, its last operation Succeeded
+and synced the revisions the Application resolves to, and the suite's Job of
+that version (`<name>-e2e-<version with dashes>`) succeeded, as a Sync hook of
+the operation or, before the hook, a Healthy tracked Job. A Failed or Errored
+operation, or a Job that did not succeed, fails at once; anything else waits,
+for `promotedVersion.waitSeconds`. With `promotedVersion.gateImage` the Job runs
+that subcommand with `APP`, `EXPECTED`, `ARGOCD_NAMESPACE`, `WAIT_SECONDS` and
+`POLL_SECONDS` and the chart renders no ConfigMap and no jq volume for it
+(`tests/cases/cd-pipeline/e2e-gate-image`); the Role and RoleBinding that allow
+`get` on the Application stay. With `promotedVersion.objects: false` the Stage
+only names `<slug>-<stage>-e2e-operation` and `argocd-update` of the
+Application: its ServiceAccount, Role and RoleBinding
+(`kargo-verify-<project>-<stage>-e2e`, `get` on the Application), ConfigMap
+`<slug>-<stage>-verify-e2e-operation` (not with `gateImage`) and
+AnalysisTemplate are the platform's, under those names, and no image is needed
+here (`tests/cases/cd-pipeline/e2e-operation-by-reference`). Unset, the render
+is unchanged.
 
 The same image's `metrics-gate` subcommand is the bake-window metrics gate
 (`promotiongate.MetricsGate`): wait until the promoted version is the only one
@@ -1356,6 +1383,33 @@ platform's. A pin the company writes by hand outside that constraint is
 refused (fixture `pin-outside-platform-range`), and a platform range that is
 not a semver constraint fails the render (`platform-semver-invalid`). Unset,
 the company's range alone (`tests/cases/cd-project/platform-semver`).
+
+### The platform's end-to-end Stages
+
+The platform may have a Stage run the product's end-to-end suite: the sealed
+`pipeline.project.e2eStages` lists Stages of `project.pipeline.stageOrder`,
+and each ends its promotion with an `argocd-update` of the end-to-end
+Application of its cluster and names `<slug>-<stage>-e2e-operation` in its
+verification. That Application is the one cd-delivery renders for the
+cluster's end-to-end ring, so cd-project names it as cd-delivery does and not
+by the graph's `applicationName` (a platform that names the app ring whole,
+`{stage}-<app>`, has no `{app}` in it for an end-to-end name to ride on), and
+hands each Stage its Application whole (cd-pipeline's `e2eApplications`):
+`<applicationPrefix><project><applicationSuffixes.e2e>` of the cluster's
+platform block, `-e2e` where it sets none (`dev-shop-app-e2e` with
+`applicationSuffixes.e2e: -app-e2e`, `stage-shop-e2e` without). It is the
+Application that carries `products.<cluster>.e2e.kargoStage`, the annotation
+a Stage needs to sync it. The cluster's product must have `e2e.enabled` (a
+Stage whose cluster has none is refused, as is one that is not in
+`stageOrder`), and a project with `customers` or `components` is refused: the
+name of a customer's or a component's end-to-end Application is not derived
+here. cd-project renders cd-pipeline with `promotedVersion.objects: false`, so
+the check's ServiceAccount, Role, RoleBinding, ConfigMap and AnalysisTemplate
+are never in a company's render: the platform renders them where the check
+runs, under the names of [Verification](#verification)
+(`tests/cases/cd-project/e2e-stages`; fixtures `e2e-stage-unknown`,
+`e2e-stage-not-enabled`, `e2e-stage-with-customers`). Unset, every render is
+unchanged.
 
 ### The platform's metrics gate
 
