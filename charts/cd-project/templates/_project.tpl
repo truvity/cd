@@ -139,19 +139,31 @@ Call with the chart's root context.
   {{- end -}}
 {{- end -}}
 {{- /* The Stages whose promotion runs the end-to-end Application: the
-       Application is the one cd-delivery renders for the cluster's e2e ring,
-       so the cluster's product must ask for it, and a customer's or a
-       component's has another name (not derived here). */ -}}
-{{- range $s := (dig "project" "e2eStages" list $v.pipeline) -}}
+       Application is the one cd-delivery renders for the install's e2e ring,
+       so the install's product must ask for it. With customers or components
+       a Stage is one install's, named as cd-pipeline names it
+       (graph.stageName), and carries that install's Application. */ -}}
+{{- $e2eStages := dig "project" "e2eStages" list $v.pipeline -}}
+{{- if or $p.customers $p.components -}}
+  {{- $stageKeys := list -}}
+  {{- range $i := $installs -}}{{- if not $i.companion -}}{{- $stageKeys = append $stageKeys $i.key -}}{{- end -}}{{- end -}}
+  {{- range $s := $e2eStages -}}
+    {{- if not (has $s $stageKeys) -}}
+      {{- fail (printf "cd-project: pipeline.project.e2eStages: %q is not the Stage of a customer's install: with project.customers or project.components an end-to-end Stage is named as its install's Stage is (%s)" $s (join ", " $stageKeys)) -}}
+    {{- end -}}
+    {{- if not (dig "e2e" "enabled" false (index $v.products $s | default dict)) -}}
+      {{- fail (printf "cd-project: pipeline.project.e2eStages: %q has no end-to-end Application: products.%s.e2e.enabled is not true" $s $s) -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+{{- range $s := $e2eStages -}}
   {{- if not (has $s $order) -}}
     {{- fail (printf "cd-project: pipeline.project.e2eStages: %q is not a Stage of project.pipeline.stageOrder" $s) -}}
-  {{- end -}}
-  {{- if or $p.customers $p.components -}}
-    {{- fail "cd-project: pipeline.project.e2eStages is not rendered with project.customers or project.components: the end-to-end Application of a customer's or a component's install is not derived here" -}}
   {{- end -}}
   {{- if not (dig "e2e" "enabled" false (index $v.products $s | default dict)) -}}
     {{- fail (printf "cd-project: pipeline.project.e2eStages: %q has no end-to-end Application: products.%s.e2e.enabled is not true (or the cluster is handed over)" $s $s) -}}
   {{- end -}}
+{{- end -}}
 {{- end -}}
 {{- range $s := keys ($p.pipeline.upstreams | default dict) | sortAlpha -}}
   {{- if not (has $s $order) -}}
@@ -421,9 +433,25 @@ Call with the chart's root context.
        platform's pattern for the app ring, which knows no end-to-end suffix,
        so each Stage is given its Application whole. */ -}}
 {{- with dig "project" "e2eStages" list $v.pipeline -}}
+  {{- $e2eNamed := . -}}
   {{- $_ := set $project "e2eStages" . -}}
   {{- $names := dict -}}
-  {{- range $st := . -}}{{- $_ := set $names $st (include "cd-project.e2eApplication" (dict "values" $v "cluster" $st)) -}}{{- end -}}
+  {{- if or $p.customers $p.components -}}
+    {{- /* An install's Application: its cluster's platform, with the
+           install's own {vendor}, {customer} and {component}, and the middle
+           of the name the install gives every Application of it. */ -}}
+    {{- range $i := (include "cd-project.installs" $ | fromYaml).installs -}}
+      {{- if has $i.key $e2eNamed -}}
+        {{- $plat := deepCopy (index $v.platform $i.cluster) -}}
+        {{- with (index $v.products $i.key).vendor -}}{{- $_ := set $plat "vendor" . -}}{{- end -}}
+        {{- $_ := set $plat "customer" $i.customer -}}
+        {{- with $i.component -}}{{- $_ := set $plat "component" . -}}{{- end -}}
+        {{- $_ := set $names $i.key (include "cd-project.e2eApplication" (dict "values" $v "plat" $plat "name" (include "cd-project.installName" (dict "values" $v "customer" $i.customer "component" ($i.component | default ""))))) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- range $st := . -}}{{- $_ := set $names $st (include "cd-project.e2eApplication" (dict "values" $v "cluster" $st)) -}}{{- end -}}
+  {{- end -}}
   {{- $_ := set $project "e2eApplications" $names -}}
 {{- end -}}
 {{- with $p.sources -}}
@@ -1048,12 +1076,16 @@ The name of the end-to-end Application cd-delivery renders for a cluster's
 install of the project: `<applicationPrefix><project><suffix>`, the suffix the
 platform's applicationSuffixes.e2e or `-e2e`, built as cd-delivery builds the
 name of every Application of the install (cd-delivery.application), from the
-same platform block. Call with (dict "values" .Values "cluster" <cluster>).
+same platform block. Call with (dict "values" .Values "cluster" <cluster>), or,
+for a customer's or a component's install, with (dict "values" .Values "plat"
+<the cluster's platform block with the install's vendor, customer and
+component> "name" <the install's name, cd-project.installName>).
 */}}
 {{- define "cd-project.e2eApplication" -}}
-{{- $plat := index .values.platform .cluster -}}
+{{- $plat := .plat -}}
+{{- if not $plat -}}{{- $plat = index .values.platform .cluster -}}{{- end -}}
 {{- $suffix := dig "applicationSuffixes" "e2e" "-e2e" $plat -}}
-{{- printf "%s%s%s" (include "cd-delivery.fillInstallation" (dict "plat" $plat "what" "platform.applicationPrefix" "s" (toString $plat.applicationPrefix))) .values.project.name $suffix -}}
+{{- printf "%s%s%s" (include "cd-delivery.fillInstallation" (dict "plat" $plat "what" "platform.applicationPrefix" "s" (toString $plat.applicationPrefix))) (.name | default .values.project.name) $suffix -}}
 {{- end -}}
 
 {{/*

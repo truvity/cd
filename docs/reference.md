@@ -604,8 +604,12 @@ own `upstreams` replaces the entries it names. Then, for each Stage of
   through the same name) is its end-to-end Application, or, where
   `e2eApplications.<stage>` names the Stage, that name whole (for a caller that
   knows the name cd-delivery renders, as cd-project does; each key is a Stage
-  `e2eStages` lists, and not with customers or components,
-  `tests/cases/cd-pipeline/e2e-applications`);
+  `e2eStages` lists, `tests/cases/cd-pipeline/e2e-applications`); with
+  customers or components `e2eStages` also takes the name of one customer's or
+  component's Stage (`graph.stageName`; the Stage of one chain, not every
+  chain's of a Stage of `stageOrder`), `e2eApplications` is keyed by such
+  names alone, and a name that is no Stage is refused
+  (`tests/cases/cd-pipeline/e2e-stages-customers`);
 - it runs the promoted-version check when `graph.promotedVersion` is true, and
   the metrics gate on the Stages `metricsGateStages` lists;
 - it takes the source `stageSources.<stage>` names, else `chart`.
@@ -1401,14 +1405,25 @@ platform block, `-e2e` where it sets none (`dev-shop-app-e2e` with
 Application that carries `products.<cluster>.e2e.kargoStage`, the annotation
 a Stage needs to sync it. The cluster's product must have `e2e.enabled` (a
 Stage whose cluster has none is refused, as is one that is not in
-`stageOrder`), and a project with `customers` or `components` is refused: the
-name of a customer's or a component's end-to-end Application is not derived
-here. cd-project renders cd-pipeline with `promotedVersion.objects: false`, so
+`stageOrder`). With `customers` or `components` an entry is not a cluster but
+one install's Stage, named exactly as cd-pipeline names it (`graph.stageName`:
+`devel-internal-primary-demo` for customer `internal`, component `demo` and
+`{stage}-{customer}-primary-{component}`); any other entry, a cluster
+included, is refused with the list of the Stages there are. Its Application is
+that install's own: the applicationPrefix of the install's cluster with the
+install's `{vendor}`, `{customer}` and `{component}`, the name the install gives
+every Application of it (`pipeline.project.installName`, default
+`{project}`, or `{project}-{customer}-{component}` with components) and the
+suffix, `devel-shared-sso-internal-primary-demo-app-e2e`; the install's
+product must have `e2e.enabled`, and the Stages of other installs are
+unchanged (`tests/cases/cd-project/e2e-stages-customers` and
+`e2e-stages-customers-plain`; fixtures `e2e-stage-customers-base-stage`,
+`e2e-stage-customers-unknown`, `e2e-stage-customers-not-enabled`). cd-project renders cd-pipeline with `promotedVersion.objects: false`, so
 the check's ServiceAccount, Role, RoleBinding, ConfigMap and AnalysisTemplate
 are never in a company's render: the platform renders them where the check
 runs, under the names of [Verification](#verification)
 (`tests/cases/cd-project/e2e-stages`; fixtures `e2e-stage-unknown`,
-`e2e-stage-not-enabled`, `e2e-stage-with-customers`). Unset, every render is
+`e2e-stage-not-enabled`). Unset, every render is
 unchanged.
 
 ### The platform's metrics gate

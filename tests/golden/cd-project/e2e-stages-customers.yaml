@@ -1,0 +1,786 @@
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    example.com/component: keycloak
+    example.com/customer: generic
+  name: devel-shared-sso-generic-primary-keycloak-infra
+  namespace: cd-shared-sso
+spec:
+  destination:
+    name: devel
+    namespace: shared-sso-generic
+  project: devel-shared-sso-generic-primary-keycloak
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shared-sso-generic-keycloak-infra
+      valuesObject:
+        events:
+          account: shared-sso-generic-keycloak
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shared-sso-generic-keycloak
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shared-sso-generic-keycloak-pg-runtime
+          runtimeRole: shared_sso_generic_keycloak_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/keycloak-infra
+    targetRevision: 1.4.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    example.com/component: keycloak
+    example.com/customer: generic
+  name: devel-shared-sso-generic-primary-keycloak-app
+  namespace: cd-shared-sso
+spec:
+  destination:
+    name: devel
+    namespace: shared-sso-generic
+  project: devel-shared-sso-generic-primary-keycloak
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shared-sso-generic-keycloak
+      valuesObject:
+        database:
+          app:
+            passwordSecret: shared-sso-generic-keycloak-pg-runtime
+            role: shared_sso_generic_keycloak_app
+          host: shared-sso-generic-keycloak-infra-pg-rw
+        events:
+          url: nats://broker.devel.example.com:4222
+        installName: shared-sso-generic-keycloak
+        route:
+          enabled: true
+          hostname: sso-generic.devel.example.com
+        serviceAccount:
+          app:
+            name: shared-sso-generic-keycloak
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/keycloak
+    targetRevision: 1.4.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    example.com/component: demo
+    example.com/customer: internal
+  name: devel-shared-sso-internal-primary-demo-infra
+  namespace: cd-shared-sso
+spec:
+  destination:
+    name: devel
+    namespace: shared-sso-internal
+  project: devel-shared-sso-internal-primary-demo
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shared-sso-internal-demo-infra
+      valuesObject:
+        cloud:
+          accountID: EXAMPLE_ACCOUNT
+          bucket: devel-sso-demo
+          clusterName: devel
+          iamName: devel-shared-sso-internal-demo
+          region: example-region
+          serviceAccount: shared-sso-internal-demo
+        events:
+          account: shared-sso-internal-demo
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shared-sso-internal-demo
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shared-sso-internal-demo-pg-runtime
+          runtimeRole: shared_sso_internal_demo_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/demo-infra
+    targetRevision: 0.2.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    example.com/component: demo
+    example.com/customer: internal
+  name: devel-shared-sso-internal-primary-demo-app
+  namespace: cd-shared-sso
+spec:
+  destination:
+    name: devel
+    namespace: shared-sso-internal
+  project: devel-shared-sso-internal-primary-demo
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shared-sso-internal-demo
+      valuesObject:
+        archive:
+          bucket:
+            name: devel-sso-demo
+            region: example-region
+        database:
+          app:
+            passwordSecret: shared-sso-internal-demo-pg-runtime
+            role: shared_sso_internal_demo_app
+          host: shared-sso-internal-demo-infra-pg-rw
+        events:
+          url: nats://broker.devel.example.com:4222
+        installName: shared-sso-internal-demo
+        route:
+          enabled: true
+          hostname: sso-demo.devel.example.com
+        serviceAccount:
+          app:
+            name: shared-sso-internal-demo
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/demo
+    targetRevision: 0.2.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  annotations:
+    kargo.akuity.io/authorized-stage: sso:devel-internal-primary-demo
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    example.com/component: demo
+    example.com/customer: internal
+  name: devel-shared-sso-internal-primary-demo-app-e2e
+  namespace: cd-shared-sso
+spec:
+  destination:
+    name: devel
+    namespace: shared-sso-internal
+  project: devel-shared-sso-internal-primary-demo
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shared-sso-internal-demo-e2e
+      valuesObject:
+        appRelease: shared-sso-internal-demo
+        archive:
+          bucket: devel-sso-demo
+          region: example-region
+        config:
+          timeout: 30s
+        database:
+          app:
+            passwordSecret: shared-sso-internal-demo-pg-runtime
+            role: shared_sso_internal_demo_app
+          host: shared-sso-internal-demo-infra-pg-rw
+          name: shared_sso_internal_demo
+          owner:
+            role: shared_sso_internal_demo_owner
+        events:
+          url: nats://broker.devel.example.com:4222
+        job:
+          annotations:
+            argocd.argoproj.io/hook: Sync
+            argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+            argocd.argoproj.io/sync-wave: "1"
+          ttlSecondsAfterFinished: 86400
+        mode: full
+        prober:
+          enabled: true
+          interval: 30s
+        serviceAccount:
+          create: true
+          name: shared-sso-internal-demo-e2e
+    path: .
+    repoURL: oci://registry.example.com/charts/demo-e2e
+    targetRevision: 0.2.0
+  syncPolicy:
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    example.com/component: keycloak
+    example.com/customer: generic
+  name: stage-shared-sso-generic-primary-keycloak-infra
+  namespace: cd-shared-sso
+spec:
+  destination:
+    name: stage
+    namespace: shared-sso-generic
+  project: stage-shared-sso-generic-primary-keycloak
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shared-sso-generic-keycloak-infra
+      valuesObject:
+        events:
+          account: shared-sso-generic-keycloak
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: shared-sso-generic-keycloak
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: shared-sso-generic-keycloak-pg-runtime
+          runtimeRole: shared_sso_generic_keycloak_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/keycloak-infra
+    targetRevision: 1.3.2
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  labels:
+    example.com/component: keycloak
+    example.com/customer: generic
+  name: stage-shared-sso-generic-primary-keycloak-app
+  namespace: cd-shared-sso
+spec:
+  destination:
+    name: stage
+    namespace: shared-sso-generic
+  project: stage-shared-sso-generic-primary-keycloak
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: shared-sso-generic-keycloak
+      valuesObject:
+        database:
+          app:
+            passwordSecret: shared-sso-generic-keycloak-pg-runtime
+            role: shared_sso_generic_keycloak_app
+          host: shared-sso-generic-keycloak-infra-pg-rw
+        events:
+          url: nats://broker.stage.example.com:4222
+        installName: shared-sso-generic-keycloak
+        route:
+          enabled: true
+          hostname: sso-generic.stage.example.com
+        serviceAccount:
+          app:
+            name: shared-sso-generic-keycloak
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/keycloak
+    targetRevision: 1.3.2
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: shared-sso
+  namespace: shared-sso
+spec:
+  promotionPolicies:
+  - autoPromotionEnabled: true
+    stage: devel-generic-primary-keycloak
+  - autoPromotionEnabled: true
+    stage: devel-internal-primary-demo
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: devel-generic-primary-keycloak
+  namespace: shared-sso
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/projects/sso/generic/keycloak/devel/pin.yaml
+          updates:
+          - key: pins.devel-generic-primary-keycloak
+            value: ${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore(sso): promote keycloak ${{ chartFrom(vars.chartRepo).Version
+            }} to devel for generic'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - config:
+          path: ./repo
+          targetBranch: main
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/gitops.git
+      - name: chartRepo
+        value: oci://registry.example.com/charts/keycloak
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: sso-keycloak
+    sources:
+      direct: true
+  verification:
+    analysisTemplates:
+    - name: shared-sso-devel-generic-primary-keycloak-promoted-version
+    args:
+    - name: chart-version
+      value: ${{ chartFrom("oci://registry.example.com/charts/keycloak").Version }}
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: stage-generic-primary-keycloak
+  namespace: shared-sso
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - as: gate
+        config:
+          apps:
+          - name: devel-shared-sso-generic-primary-keycloak-app
+            namespace: cd-shared-sso
+            waitFor:
+            - health
+            - sync
+            - operation
+        retry:
+          timeout: 10m0s
+        uses: argocd-wait
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/projects/sso/generic/keycloak/stage/pin.yaml
+          updates:
+          - key: pins.stage-generic-primary-keycloak
+            value: ${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore(sso): promote keycloak ${{ chartFrom(vars.chartRepo).Version
+            }} to stage for generic'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - as: push
+        config:
+          generateTargetBranch: true
+          path: ./repo
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      - as: open-pr
+        config:
+          provider: github
+          repoURL: ${{ vars.gitRepo }}
+          sourceBranch: ${{ outputs.push.branch }}
+          targetBranch: main
+          title: 'chore(sso): promote keycloak to stage for generic'
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-open-pr
+      - config:
+          prNumber: ${{ outputs['open-pr'].pr.id }}
+          provider: github
+          repoURL: ${{ vars.gitRepo }}
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+        uses: git-wait-for-pr
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/gitops.git
+      - name: chartRepo
+        value: oci://registry.example.com/charts/keycloak
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: sso-keycloak
+    sources:
+      stages:
+      - devel-generic-primary-keycloak
+  verification:
+    analysisTemplates:
+    - name: shared-sso-stage-generic-primary-keycloak-promoted-version
+    args:
+    - name: chart-version
+      value: ${{ chartFrom("oci://registry.example.com/charts/keycloak").Version }}
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: devel-internal-primary-demo
+  namespace: shared-sso
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/projects/sso/internal/demo/devel/pin.yaml
+          updates:
+          - key: pins.devel-internal-primary-demo
+            value: ${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore(sso): promote demo ${{ chartFrom(vars.chartRepo).Version
+            }} to devel for internal'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - config:
+          path: ./repo
+          targetBranch: main
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      - as: e2e
+        config:
+          apps:
+          - name: devel-shared-sso-internal-primary-demo-app-e2e
+            namespace: cd-shared-sso
+        retry:
+          timeout: 25m0s
+        uses: argocd-update
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/gitops.git
+      - name: chartRepo
+        value: oci://registry.example.com/charts/demo
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: sso-demo
+    sources:
+      direct: true
+  verification:
+    analysisTemplates:
+    - name: shared-sso-devel-internal-primary-demo-promoted-version
+    - name: shared-sso-devel-internal-primary-demo-e2e-operation
+    args:
+    - name: chart-version
+      value: ${{ chartFrom("oci://registry.example.com/charts/demo").Version }}
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  name: stage-internal-primary-demo
+  namespace: shared-sso
+spec:
+  promotionTemplate:
+    spec:
+      steps:
+      - as: gate
+        config:
+          apps:
+          - name: devel-shared-sso-internal-primary-demo-app
+            namespace: cd-shared-sso
+            waitFor:
+            - health
+            - sync
+            - operation
+        retry:
+          timeout: 10m0s
+        uses: argocd-wait
+      - config:
+          checkout:
+          - branch: main
+            path: ./repo
+          repoURL: ${{ vars.gitRepo }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-clone
+      - config:
+          path: ./repo/projects/sso/internal/demo/stage/pin.yaml
+          updates:
+          - key: pins.stage-internal-primary-demo
+            value: ${{ chartFrom(vars.chartRepo).Version }}
+        uses: yaml-update
+      - as: commit
+        config:
+          message: 'chore(sso): promote demo ${{ chartFrom(vars.chartRepo).Version
+            }} to stage for internal'
+          path: ./repo
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-commit
+      - as: push
+        config:
+          generateTargetBranch: true
+          path: ./repo
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-push
+      - as: open-pr
+        config:
+          provider: github
+          repoURL: ${{ vars.gitRepo }}
+          sourceBranch: ${{ outputs.push.branch }}
+          targetBranch: main
+          title: 'chore(sso): promote demo to stage for internal'
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+          timeout: 5m0s
+        uses: git-open-pr
+      - config:
+          prNumber: ${{ outputs['open-pr'].pr.id }}
+          provider: github
+          repoURL: ${{ vars.gitRepo }}
+        if: ${{ status('commit') == 'Succeeded' }}
+        retry:
+          errorThreshold: 3
+        uses: git-wait-for-pr
+      vars:
+      - name: gitRepo
+        value: https://git.example.com/acme/gitops.git
+      - name: chartRepo
+        value: oci://registry.example.com/charts/demo
+      - name: chartName
+        value: ""
+  requestedFreight:
+  - origin:
+      kind: Warehouse
+      name: sso-demo
+    sources:
+      stages:
+      - devel-internal-primary-demo
+  verification:
+    analysisTemplates:
+    - name: shared-sso-stage-internal-primary-demo-promoted-version
+    args:
+    - name: chart-version
+      value: ${{ chartFrom("oci://registry.example.com/charts/demo").Version }}
+
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: sso-demo
+  namespace: shared-sso
+spec:
+  freightCreationPolicy: Automatic
+  interval: 5m0s
+  subscriptions:
+  - chart:
+      discoveryLimit: 20
+      repoURL: oci://registry.example.com/charts/demo
+      semverConstraint: '>=0.1.0 <1.0.0'
+
+---
+# Source: cd-project/templates/project.yaml
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: sso-keycloak
+  namespace: shared-sso
+spec:
+  freightCreationPolicy: Automatic
+  interval: 5m0s
+  subscriptions:
+  - chart:
+      discoveryLimit: 20
+      repoURL: oci://registry.example.com/charts/keycloak
+      semverConstraint: '>=0.1.0 <2.0.0'

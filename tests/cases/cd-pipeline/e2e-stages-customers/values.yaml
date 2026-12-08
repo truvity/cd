@@ -1,0 +1,36 @@
+# End-to-end Stages of customers' installs. `e2eStages` takes, beside a Stage
+# of stageOrder (which every customer's chain has), the name of one customer's
+# Stage as graph.stageName gives it. dev-globex runs the end-to-end
+# Application, named whole in `e2eApplications` (the name cd-delivery renders
+# for globex's install, which the graph's own name could not give) and
+# checked by dev-globex's `<slug>-dev-globex-e2e-operation`; dev-initech, in
+# the same chain on the same cluster, does not. `stage` is a Stage of
+# stageOrder, so both customers' stage Stages run `<slug>-e2e` through
+# graph.applicationName, as before.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+promotion:
+  pinFile: "projects/{slug}/{customer}/{stage}/pin.yaml"
+  pinKey: "pin"
+promotedVersion:
+  objects: false
+graph:
+  upstreams:
+    stage: [dev]
+  applicationName: "{stage}-{customer}-{app}"
+projects:
+  - name: cd-acme-shop
+    slug: shop
+    vendor: acme
+    warehouse:
+      name: shop
+    chart:
+      repoURL: oci://registry.example.com/charts/shop
+      semver: ">=1.0.0 <2.0.0"
+    customers:
+      - globex
+      - initech
+    stageOrder: [dev, stage]
+    e2eStages: [dev-globex, stage]
+    e2eApplications:
+      dev-globex: dev-globex-shop-app-e2e

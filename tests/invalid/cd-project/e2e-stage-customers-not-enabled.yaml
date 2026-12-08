@@ -1,5 +1,5 @@
-# expect: pipeline.project.e2eStages is not rendered with project.customers or project.components
-# The end-to-end Application of a customer's install is not derived: a project with customers may not name end-to-end Stages.
+# expect: products.dev-globex.e2e.enabled is not true
+# A customer's install Stage the platform names as an end-to-end Stage, whose install has no end-to-end Application (products.dev-globex.e2e.enabled is not set).
 # Company files.
 project:
   name: shop
@@ -82,7 +82,7 @@ pipeline:
     name: "cd-{vendor}-{project}"
     vendor: acme
     customers: [globex, initech]
-    e2eStages: [dev]
+    e2eStages: [dev-globex]
   argocd:
     namespace: cd-acme-shop
   git:
@@ -95,4 +95,4 @@ pipeline:
     applicationName: "{stage}-{customer}-{app}"
     upstreams:
       stage: [dev]
-platformDigest: 2b26a5389b3fdfc13185b9c21b2cd949daf5a717139cdbdfdf54c0c7ab2c17b2
+platformDigest: "98c890562bc37dd0e818a921572696754f1a54101f15f60d5d1a108c2b0e048f"
