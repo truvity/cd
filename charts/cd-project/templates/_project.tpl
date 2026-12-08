@@ -452,13 +452,15 @@ Call with the chart's root context.
   {{- range $cn := keys . | sortAlpha -}}
     {{- $co := index $p.companions $cn -}}
     {{- $entry := dict "repoURL" (trimPrefix "oci://" $co.artifact) "semver" $co.semver "subscribeAs" "image" "pin" "digest" -}}
-    {{- /* The companion from a further source: its own artifact (and range),
-           in that source's Warehouses. */ -}}
+    {{- with $co.allowTags -}}{{- $_ := set $entry "allowTags" . -}}{{- end -}}
+    {{- /* The companion from a further source: its own artifact (and range
+           and tags), in that source's Warehouses. */ -}}
     {{- with $co.sources -}}
       {{- $from := dict -}}
       {{- range $sn, $cs := . -}}
         {{- $one := dict "repoURL" (trimPrefix "oci://" $cs.artifact) -}}
         {{- with $cs.semver -}}{{- $_ := set $one "semver" . -}}{{- end -}}
+        {{- with $cs.allowTags -}}{{- $_ := set $one "allowTags" . -}}{{- end -}}
         {{- $_ := set $from $sn $one -}}
       {{- end -}}
       {{- $_ := set $entry "sources" $from -}}

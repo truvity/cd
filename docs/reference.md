@@ -561,7 +561,7 @@ and per project `name`, `stages` (or `stageOrder`, see [Derived Stages](#derived
 | `projects[].annotations` | Annotations on the Project object alone, for instance Kargo's `kargo.akuity.io/keep-namespace: "true"`: deleting a Project then leaves its namespace, and the Freight in it. |
 | `projects[].name`, `.slug`, `.pinKey` | The Project and namespace; the short name used in check names and tokens (default the name); the key the version is written under. |
 | `projects[].vendor`, `.customer` | Who makes the product and whom this installation is for: the `{vendor}` and `{customer}` tokens of the project's name templates. Optional; see [Project tokens](#project-tokens). |
-| `projects[].chart` | `repoURL`, `name` (index repositories), `semver`, `versionPrefix` (repositories whose tags carry one), `discoveryLimit`, `subscribeAs` (`chart`, the default, or `image`: an image subscription with SemVer selection and `strictSemvers: false`, for an OCI chart whose `v`-prefixed tags Helm's tag listing drops; `oci://` is dropped from the repository, the pin takes the discovered tag as it is, `name` and `versionPrefix` are refused). `pin` (`tag`, the default, or `digest`: the promotion writes the Freight image's digest; see [Promoting a digest](#promoting-a-digest)), `strictSemvers` (an image subscription's own setting; unset keeps `false`). |
+| `projects[].chart` | `repoURL`, `name` (index repositories), `semver`, `versionPrefix` (repositories whose tags carry one), `discoveryLimit`, `subscribeAs` (`chart`, the default, or `image`: an image subscription with SemVer selection and `strictSemvers: false`, for an OCI chart whose `v`-prefixed tags Helm's tag listing drops; `oci://` is dropped from the repository, the pin takes the discovered tag as it is, `name` and `versionPrefix` are refused). `pin` (`tag`, the default, or `digest`: the promotion writes the Freight image's digest; see [Promoting a digest](#promoting-a-digest)), `strictSemvers` (an image subscription's own setting; unset keeps `false`), `allowTags` (an image subscription's tag filter, Kargo's `allowTagsRegexes`: regular expressions, Go RE2, of which a tag must match one to be discovered; refused on a chart subscription and refused when one does not compile; see [One repository, two streams](#one-repository-two-streams)). |
 | `projects[].sources` | Further sources of the project's chart, by name (`[a-z0-9-]`, at most 30 characters), each with the keys of `chart`. Each one gets a Warehouse of its own, `<warehouse>-<source>`, with `warehouse`'s `interval` and `freightCreationPolicy` (`warehouse.subscriptions` is `chart`'s alone). A Stage that takes a source (`stages[].source`, or `stageSources` for derived Stages) requests that Warehouse's Freight, and its promotion and checks read the source in place of `chart`; see [Further sources](#further-sources). |
 | `projects[].customers` | Derived Stages only: the customers one Kargo Project delivers the product to, each a name or `{name, chart}`. Each gets a Warehouse `<warehouse>-<customer>` (on `chart`, or its own) and a chain of Stages, one for each Stage of `stageOrder`, named by `graph.stageName` (default `{stage}-{customer}`); a customer's Stages request only its Warehouse and promote only from its own, and its first Stage promotes on its own. The project has no Warehouse of its own. `{stage}` in Application names and pins is the Stage of `stageOrder`, `{customer}` the customer; approvers are one subject for each customer's Stage. With `sources`, each customer also has a Warehouse `<warehouse>-<customer>-<source>` for each source (on `customers[].sources.<source>`, else `sources.<source>`), which its Stage of a Stage `stageSources` names takes. |
 | `projects[].components` | Derived Stages only, with `customers`: a product of several parts, each a chart of its own, by name (`[a-z0-9-]`, at most 30 characters), each `{chart, sources}` with the keys of `chart`. A component may name its own Warehouse, `warehouse.name` (in place of `<warehouse>-<component>`; its sources' keep `<warehouse>-<component>-<source>`, and a name another Warehouse of the project has is refused), and list `extraImages`, `{repoURL, semver, strictSemvers, discoveryLimit}`: each an image subscription (SemVer) on the component's Warehouse after its chart's, so each Freight carries the chart and every image and a Stage promotes them together; only the chart's pin is written, an image's repository must be neither the chart's nor another image's, and a source's Warehouse takes none (`tests/cases/cd-pipeline/component-warehouse`). Each component gets one Warehouse, `<warehouse>-<component>`, shared by every customer that takes it, and one of each of its `sources`, `<warehouse>-<component>-<source>`; the project and its customers have no Warehouse of their own. Each customer lists the components it takes (`customers[].components`, required) and gets a chain of Stages for each along `stageOrder`, named by `graph.stageName` (default `{stage}-{customer}-{component}`; a name without both tokens is refused). `{component}` fills Application names, pins, the promotion's wording and approver subjects (`approver-{stage}-{customer}-{component}`) beside `{customer}`. A customer with `lane: {source, name, stage}` is a lane: one Stage, on the first Stage of `stageOrder` alone (`stage` defaults to it; any other is refused), taking each of its components' Warehouses of `source`, promoting on its own and never onward. It is named `<customer>-<lane>` (`name`, default `source`), and the promotion's `{customerBase}` and `{lanePath}` are `<customer>` and `<lane>/` (the customer and `""` for any other customer), so a pin file can put the lane below its customer; with components the default pin file is `versions/{customerBase}/{lanePath}{component}/{stage}.yaml`. Not with `chart`, `sources`, `stageSources`, `companions`, or a customer's `chart`, `sources` or `companions` (`tests/cases/cd-pipeline/components`). |
@@ -814,6 +814,32 @@ Freight), a Stage that spells its own `promotionTemplate`, a customer's
 companion the project does not have, and a companion key that names a token
 the project does not set (`tests/cases/cd-pipeline/companions`,
 `tests/cases/cd-pipeline/companions-one-install`).
+
+### One repository, two streams
+
+A source may read the same repository as another and narrow it by tag:
+`allowTags` (with `subscribeAs: image`; a companion is always one) lists
+regular expressions, and only a tag matching one of them is discovered. A
+build pipeline that pushes every preview build to one repository, tagged
+`<version>-<time>.<branch>.g<sha>`, then feeds a lane that follows the main
+branch alone without a second repository:
+
+```yaml
+companions:
+  web:
+    artifact: registry.example.com/static/shop/web
+    semver: ">=1.0.0"
+    sources:
+      preview: {artifact: preview.example.com/static/shop/web, semver: ">=1.0.0-0"}
+      main:
+        artifact: preview.example.com/static/shop/web
+        semver: ">=1.0.0-0"
+        allowTags: ['\.main\.g[0-9a-f]{7}$']
+```
+
+A companion's `allowTags` is taken by each of its sources unless the source
+gives its own. The filter is a convention of the tags, not an access
+boundary: whoever may push to the repository may push a matching tag.
 
 With the promoted-version check on, each companion has a check of its own
 beside the chart's, `<slug>-<stage>-promoted-<companion>`, with the Stage's

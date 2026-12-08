@@ -417,6 +417,15 @@
                       "minLength": 1,
                       "description": "The SemVer constraint of the image subscription."
                     },
+                    "allowTags": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
+                    },
                     "strictSemvers": {
                       "type": "boolean",
                       "description": "The subscription's strictSemvers. Unset keeps false."
@@ -499,6 +508,15 @@
                 "type": "string",
                 "minLength": 1
               },
+              "allowTags": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Regular expressions (Go RE2) of which a tag must match one to be discovered (the image subscription's allowTagsRegexes); each source takes them unless it gives its own. Unset, every tag in the range is eligible."
+              },
               "kind": {
                 "type": "string",
                 "enum": [
@@ -530,6 +548,15 @@
                       "type": "string",
                       "minLength": 1,
                       "description": "The range of the artifact from that source; default the companion's semver."
+                    },
+                    "allowTags": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "The tags of the artifact from that source, as regular expressions (Go RE2) of which a tag must match one; default the companion's allowTags. One repository can feed two sources: every preview build in one, builds of master alone (\\.master\\.) in the other."
                     }
                   }
                 },

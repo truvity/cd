@@ -735,6 +735,15 @@
                 ],
                 "description": "What the promotion writes as the pin. `tag` (default) is the discovered version or tag. `digest` is the artifact's digest (`imageFrom(...).Digest`), for an artifact that is deployed by what it is rather than by what it is called; it needs `subscribeAs: image`, refuses `versionPrefix`, `name` and any promoted-version check (there is no chart version in the Application to compare), and adds a `{tag}` token to `promotion.commitMessage` and `promotion.prTitle`."
               },
+              "allowTags": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
+              },
               "strictSemvers": {
                 "type": "boolean",
                 "description": "The image subscription's `strictSemvers`, with `subscribeAs: image`. Unset keeps `false`; a Warehouse whose live object has Kargo's own default (`true`) sets it, so the spec does not differ from the stored object forever."
@@ -794,6 +803,15 @@
                   ],
                   "description": "What the promotion writes as the pin. `tag` (default) is the discovered version or tag. `digest` is the artifact's digest (`imageFrom(...).Digest`), for an artifact that is deployed by what it is rather than by what it is called; it needs `subscribeAs: image`, refuses `versionPrefix`, `name` and any promoted-version check (there is no chart version in the Application to compare), and adds a `{tag}` token to `promotion.commitMessage` and `promotion.prTitle`."
                 },
+                "allowTags": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
+                },
                 "strictSemvers": {
                   "type": "boolean",
                   "description": "The image subscription's `strictSemvers`, with `subscribeAs: image`. Unset keeps `false`; a Warehouse whose live object has Kargo's own default (`true`) sets it, so the spec does not differ from the stored object forever."
@@ -851,6 +869,15 @@
                   ],
                   "description": "What the promotion writes as the pin. `tag` (default) is the discovered version or tag. `digest` is the artifact's digest (`imageFrom(...).Digest`), for an artifact that is deployed by what it is rather than by what it is called; it needs `subscribeAs: image`, refuses `versionPrefix`, `name` and any promoted-version check (there is no chart version in the Application to compare), and adds a `{tag}` token to `promotion.commitMessage` and `promotion.prTitle`."
                 },
+                "allowTags": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
+                },
                 "strictSemvers": {
                   "type": "boolean",
                   "description": "The image subscription's `strictSemvers`, with `subscribeAs: image`. Unset keeps `false`; a Warehouse whose live object has Kargo's own default (`true`) sets it, so the spec does not differ from the stored object forever."
@@ -907,6 +934,15 @@
                           "digest"
                         ],
                         "description": "What the promotion writes as the pin. `tag` (default) is the discovered version or tag. `digest` is the artifact's digest (`imageFrom(...).Digest`), for an artifact that is deployed by what it is rather than by what it is called; it needs `subscribeAs: image`, refuses `versionPrefix`, `name` and any promoted-version check (there is no chart version in the Application to compare), and adds a `{tag}` token to `promotion.commitMessage` and `promotion.prTitle`."
+                      },
+                      "allowTags": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
                       },
                       "strictSemvers": {
                         "type": "boolean",
@@ -990,6 +1026,15 @@
                           ],
                           "description": "What the promotion writes as the pin. `tag` (default) is the discovered version or tag. `digest` is the artifact's digest (`imageFrom(...).Digest`), for an artifact that is deployed by what it is rather than by what it is called; it needs `subscribeAs: image`, refuses `versionPrefix`, `name` and any promoted-version check (there is no chart version in the Application to compare), and adds a `{tag}` token to `promotion.commitMessage` and `promotion.prTitle`."
                         },
+                        "allowTags": {
+                          "type": "array",
+                          "minItems": 1,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
+                        },
                         "strictSemvers": {
                           "type": "boolean",
                           "description": "The image subscription's `strictSemvers`, with `subscribeAs: image`. Unset keeps `false`; a Warehouse whose live object has Kargo's own default (`true`) sets it, so the spec does not differ from the stored object forever."
@@ -1070,6 +1115,15 @@
                               "digest"
                             ],
                             "description": "What the promotion writes as the pin. `tag` (default) is the discovered version or tag. `digest` is the artifact's digest (`imageFrom(...).Digest`), for an artifact that is deployed by what it is rather than by what it is called; it needs `subscribeAs: image`, refuses `versionPrefix`, `name` and any promoted-version check (there is no chart version in the Application to compare), and adds a `{tag}` token to `promotion.commitMessage` and `promotion.prTitle`."
+                          },
+                          "allowTags": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
                           },
                           "strictSemvers": {
                             "type": "boolean",
@@ -1185,6 +1239,15 @@
                       ],
                       "description": "What the promotion writes as the pin. `tag` (default) is the discovered version or tag. `digest` is the artifact's digest (`imageFrom(...).Digest`), for an artifact that is deployed by what it is rather than by what it is called; it needs `subscribeAs: image`, refuses `versionPrefix`, `name` and any promoted-version check (there is no chart version in the Application to compare), and adds a `{tag}` token to `promotion.commitMessage` and `promotion.prTitle`."
                     },
+                    "allowTags": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
+                    },
                     "strictSemvers": {
                       "type": "boolean",
                       "description": "The image subscription's `strictSemvers`, with `subscribeAs: image`. Unset keeps `false`; a Warehouse whose live object has Kargo's own default (`true`) sets it, so the spec does not differ from the stored object forever."
@@ -1244,6 +1307,15 @@
                         ],
                         "description": "What the promotion writes as the pin. `tag` (default) is the discovered version or tag. `digest` is the artifact's digest (`imageFrom(...).Digest`), for an artifact that is deployed by what it is rather than by what it is called; it needs `subscribeAs: image`, refuses `versionPrefix`, `name` and any promoted-version check (there is no chart version in the Application to compare), and adds a `{tag}` token to `promotion.commitMessage` and `promotion.prTitle`."
                       },
+                      "allowTags": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
+                      },
                       "strictSemvers": {
                         "type": "boolean",
                         "description": "The image subscription's `strictSemvers`, with `subscribeAs: image`. Unset keeps `false`; a Warehouse whose live object has Kargo's own default (`true`) sets it, so the spec does not differ from the stored object forever."
@@ -1288,6 +1360,15 @@
                         "type": "string",
                         "minLength": 1,
                         "description": "The SemVer constraint of the image subscription."
+                      },
+                      "allowTags": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": "With `subscribeAs: image` (a companion's and an extra image's always are): regular expressions (Go RE2) of which a tag must match one to be discovered, the image subscription's `allowTagsRegexes`. One repository can then feed several streams, each read by its own source or customer: builds of master alone (`\\.master\\.`) beside every preview build. Given on a companion, its sources take it unless they give their own. Unset, every tag in the range is eligible."
                       },
                       "strictSemvers": {
                         "type": "boolean",

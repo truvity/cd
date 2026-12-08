@@ -371,7 +371,8 @@ Call with (dict "root" . "p" <project> "s" <stage> "stages" <name -> stage> "slu
 
 {{/*
 One Warehouse subscription to a chart map (`chart`, a source's or a
-companion's): a chart subscription, or an image one with subscribeAs image.
+companion's): a chart subscription, or an image one with subscribeAs image,
+which `allowTags` (regexes, image only) narrows to the tags matching one.
 As YAML for `fromYaml`. Call with (dict "name" <project> "chart" .. "where" <key path for messages>).
 */}}
 {{- define "cd-pipeline.subscription" -}}
@@ -380,9 +381,17 @@ As YAML for `fromYaml`. Call with (dict "name" <project> "chart" .. "where" <key
 {{- $sub := dict "repoURL" (required (printf "cd-pipeline: projects.%s.%s.repoURL is required (or warehouse.subscriptions)" $name .where) $chart.repoURL) "semverConstraint" (required (printf "cd-pipeline: projects.%s.%s.semver is required" $name .where) $chart.semver) "discoveryLimit" ($chart.discoveryLimit | default 20) -}}
 {{- if $chart.name -}}{{- $_ := set $sub "name" $chart.name -}}{{- end -}}
 {{- $mode := include "cd-pipeline.chartMode" (dict "name" $name "chart" $chart) | fromYaml -}}
+{{- if and $chart.allowTags (not $mode.image) -}}{{- fail (printf "cd-pipeline: projects.%s.%s.allowTags needs subscribeAs image (only an image subscription filters its tags)" $name .where) -}}{{- end -}}
 {{- if $mode.image -}}
 {{- /* An OCI chart whose tags carry a `v`: Helm's tag listing drops them, so subscribe as an image. */ -}}
 {{- $sub = dict "repoURL" $mode.repo "imageSelectionStrategy" "SemVer" "strictSemvers" $mode.strict "constraint" $chart.semver "discoveryLimit" ($chart.discoveryLimit | default 20) -}}
+{{- /* Only the tags matching one of the regexes are eligible: one
+       repository can feed several streams, each read by its own source
+       (builds of master alone, say, beside every preview build). */ -}}
+{{- with $chart.allowTags -}}
+{{- range . -}}{{- $_ := mustRegexMatch . "" -}}{{- end -}}
+{{- $_ := set $sub "allowTagsRegexes" . -}}
+{{- end -}}
 {{- toYaml (dict "image" $sub) -}}
 {{- else -}}
 {{- toYaml (dict "chart" $sub) -}}
