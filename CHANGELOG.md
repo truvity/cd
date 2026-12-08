@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.55.0
 
 - **Added:** a tag filter for image subscriptions. `cd-pipeline`: `allowTags` on a chart map (`chart`, `sources.<source>`, `companions.<name>` and its `sources.<source>`, customers' and components' charts, `extraImages[]`) is the image subscription's `allowTagsRegexes`: only a tag matching one of the regular expressions is discovered. It needs `subscribeAs: image` (refused on a chart subscription, whose Kargo discovery has no tag filter), and a regex that does not compile is refused at render. `cd-project`: `project.companions.<name>.allowTags` and `project.companions.<name>.sources.<source>.allowTags` (a source takes its companion's unless it gives its own). One repository can then feed two sources, every preview build in one and builds of the main branch alone in the other, so a stream needs no repository of its own. Unset everywhere, every render is unchanged.
 
