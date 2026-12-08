@@ -520,6 +520,38 @@ func splitView(t *testing.T, values map[string]any) (map[string]any, []any) {
 	return project, nil
 }
 
+// authorizedApplication is the name of the Application a render carries for
+// a Stage: the one that names the Stage in kargo.akuity.io/authorized-stage
+// (`<kargo project>:<stage>`), which cd-delivery puts on the end-to-end ring
+// alone.
+func authorizedApplication(t *testing.T, docs map[string]string, stage string) string {
+	t.Helper()
+
+	var found []string
+	for _, text := range docs {
+		var obj struct {
+			Kind     string `json:"kind"`
+			Metadata struct {
+				Name        string            `json:"name"`
+				Annotations map[string]string `json:"annotations"`
+			} `json:"metadata"`
+		}
+		if err := yaml.Unmarshal([]byte(text), &obj); err != nil {
+			t.Fatal(err)
+		}
+		if obj.Kind != "Application" {
+			continue
+		}
+		if a := obj.Metadata.Annotations["kargo.akuity.io/authorized-stage"]; strings.HasSuffix(a, ":"+stage) {
+			found = append(found, obj.Metadata.Name)
+		}
+	}
+	if len(found) != 1 {
+		t.Fatalf("Stage %s: want one Application that authorizes it, got %v", stage, found)
+	}
+	return found[0]
+}
+
 // withPlatformRange is a company's range within the platform's: both ANDed
 // (a space), an OR on either side distributed; the company's alone where the
 // platform gives none.
@@ -605,6 +637,13 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 				p["e2eStages"] = staged
 				names := map[string]any{}
 				for _, stage := range staged {
+					if _, isCluster := parity.Map(values["platform"])[stage.(string)]; !isCluster {
+						// One install's Stage (customers, components): its
+						// Application is the one cd-delivery rendered with
+						// the annotation that authorizes this Stage.
+						names[stage.(string)] = authorizedApplication(t, documents(t, parity.Template(t, helm, "project", "../../charts/cd-project", values)), stage.(string))
+						continue
+					}
 					plat := parity.Map(parity.Map(values["platform"])[stage.(string)])
 					suffix := "-e2e"
 					if s, ok := parity.Map(plat["applicationSuffixes"])["e2e"]; ok {

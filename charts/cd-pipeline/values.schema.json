@@ -1778,7 +1778,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "Derived Stages whose promotion runs the end-to-end Application."
+            "description": "Derived Stages whose promotion runs the end-to-end Application. With customers or components also the name of one customer's or component's Stage (graph.stageName)."
           },
           "e2eApplication": {
             "type": "string",
@@ -1791,7 +1791,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "The end-to-end Application of a Stage, by Stage, whole: used as given in place of e2eApplication through graph.applicationName, for a caller that knows the name cd-delivery renders. Each key is a Stage that e2eStages lists; not with customers or components."
+            "description": "The end-to-end Application of a Stage, by Stage, whole: used as given in place of e2eApplication through graph.applicationName, for a caller that knows the name cd-delivery renders. Each key is a Stage that e2eStages lists; with customers or components a key is the name of one customer's or component's Stage (graph.stageName), not a Stage of stageOrder."
           },
           "metricsGateStages": {
             "type": "array",

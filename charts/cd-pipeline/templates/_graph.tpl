@@ -20,7 +20,9 @@ The rules, for each Stage of `stageOrder`, in that order:
   and the project's tokens: cd-pipeline.projectTokens).
 - e2eApplication: on the Stages `e2eStages` lists, `e2eApplication` (default
   `<slug>-e2e`) through `graph.applicationName`, or, where the project's
-  `e2eApplications` names the Stage, that name whole.
+  `e2eApplications` names the Stage, that name whole. With customers or
+  components `e2eStages` also takes the name of one customer's (or
+  component's) Stage, and `e2eApplications` is keyed by such names.
 - verification: the promoted-version check when `graph.promotedVersion`, the
   metrics gate on the Stages `metricsGateStages` lists.
 - source: `stageSources` for the Stage (a key of `sources`), else none (the
@@ -267,13 +269,16 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- $e2eApp := $p.e2eApplication | default (printf "%s-e2e" $slug) -}}
 {{- /* The end-to-end Application of a Stage, whole, where the caller knows its
        name (cd-project: the one cd-delivery renders), in place of the
-       graph's. One name for a Stage, so not with customers or components. */ -}}
+       graph's. With customers or components each install has a Stage and an
+       Application of its own, so a key is the name of such a Stage (the name
+       `graph.stageName` gives it), never a Stage of stageOrder, which every
+       customer's chain has. */ -}}
 {{- range $st := keys ($p.e2eApplications | default dict) | sortAlpha -}}
 {{- if not (has $st ($p.e2eStages | default list)) -}}
 {{- fail (printf "cd-pipeline: projects.%s.e2eApplications.%s: %q is not a Stage that e2eStages lists" $name $st $st) -}}
 {{- end -}}
-{{- if or $customers $components -}}
-{{- fail (printf "cd-pipeline: projects.%s.e2eApplications: a customer's or a component's Stage has an end-to-end Application of its own; name it through e2eApplication and graph.applicationName" $name) -}}
+{{- if and (or $customers $components) (has $st $order) -}}
+{{- fail (printf "cd-pipeline: projects.%s.e2eApplications: a customer's or a component's Stage has an end-to-end Application of its own; name it through e2eApplication and graph.applicationName, or key e2eApplications by the Stage's own name" $name) -}}
 {{- end -}}
 {{- end -}}
 {{- $stages := list -}}
@@ -332,14 +337,33 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- $stChart = index $sources . -}}
 {{- end -}}
 {{- if and $named (not (hasKey $upstream $st)) (ne $st (first $order)) -}}{{- $_ := set $s "mode" "pr" -}}{{- end -}}
-{{- if has $st ($p.e2eStages | default list) -}}
-{{- $_ := set $s "e2eApplication" (index ($p.e2eApplications | default dict) $st | default (include "cd-pipeline.fill" (dict "s" $appName "tokens" (merge (dict "stage" $st "app" $e2eApp) $ctok)))) -}}
+{{- /* With customers or components `e2eStages` names either a Stage of
+       stageOrder (every chain's Stage of it) or one Stage by its own name. */ -}}
+{{- if or (has $st ($p.e2eStages | default list)) (and (or $customers $components) (has $sname ($p.e2eStages | default list))) -}}
+{{- $_ := set $s "e2eApplication" (index ($p.e2eApplications | default dict) $sname | default (include "cd-pipeline.fill" (dict "s" $appName "tokens" (merge (dict "stage" $st "app" $e2eApp) $ctok)))) -}}
 {{- end -}}
 {{- /* A digest pin has no chart version for the check to compare: the Stage omits it. */ -}}
 {{- $verif := dict "promotedVersion" (and ($g.promotedVersion | default false) (ne ($stChart.pin | default "tag") "digest")) -}}
 {{- if has $st ($p.metricsGateStages | default list) -}}{{- $_ := set $verif "metricsGate" true -}}{{- end -}}
 {{- $_ := set $s "verification" $verif -}}
 {{- $stages = append $stages $s -}}
+{{- end -}}
+{{- end -}}
+{{- /* With customers or components, an end-to-end Stage is a Stage of
+       stageOrder or the name of one customer's (or component's) Stage; an
+       Application is named for the latter alone. */ -}}
+{{- if or $customers $components -}}
+{{- $made := dict -}}
+{{- range $s := $stages -}}{{- $_ := set $made $s.name true -}}{{- end -}}
+{{- range $e := keys ($p.e2eApplications | default dict) | sortAlpha -}}
+{{- if not (hasKey $made $e) -}}
+{{- fail (printf "cd-pipeline: projects.%s.e2eApplications.%s: %q is not the name of a customer's or a component's Stage" $name $e $e) -}}
+{{- end -}}
+{{- end -}}
+{{- range $e := ($p.e2eStages | default list) -}}
+{{- if not (or (has $e $order) (hasKey $made $e)) -}}
+{{- fail (printf "cd-pipeline: projects.%s.e2eStages: %q is neither a Stage of stageOrder nor the name of a customer's or a component's Stage" $name $e) -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- $acc := $p.access | default dict -}}

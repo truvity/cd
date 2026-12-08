@@ -1,0 +1,14 @@
+# expect: projects.shop.e2eStages: "dev-hooli" is neither a Stage of stageOrder nor the name of a customer's or a component's Stage
+# With customers an end-to-end Stage is a Stage of stageOrder or the name of one customer's Stage.
+git:
+  repoURL: https://git.example.com/acme/environments.git
+projects:
+  - name: shop
+    pinKey: shop
+    chart:
+      repoURL: oci://registry.example.com/charts/shop
+      semver: ">=1.0.0 <2.0.0"
+    customers:
+      - name: globex
+    stageOrder: [dev]
+    e2eStages: [dev-hooli]
