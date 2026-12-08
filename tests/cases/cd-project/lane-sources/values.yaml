@@ -8,9 +8,6 @@
 # (shop-master-main, shop-alpha-preview), whose bundle is
 # companions.web.sources.<source>. alpha is held back from promoting on its
 # own (project.customers[].noAutoPromote); master follows its Warehouse.
-# Both sources read the one preview repository: main narrows it to the
-# builds of main by their tags (allowTags, the image subscription's
-# allowTagsRegexes), so no repository is made for a stream.
 
 project:
   name: shop
@@ -26,10 +23,8 @@ project:
           artifact: preview.example.com/static/shop/web
           semver: '>=1.0.0-0'
         main:
-          artifact: preview.example.com/static/shop/web
+          artifact: preview.example.com/static/shop/web-main
           semver: '>=1.0.0-0'
-          allowTags:
-          - '\.main\.g[0-9a-f]{7}$'
   customers:
   - globex
   - initech
