@@ -5,14 +5,27 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
 // fakeBin writes an executable shell script and returns its path.
+//
+// The script is written and closed under syscall.ForkLock's read lock. Every
+// os/exec start forks under its write lock, so no concurrently running test
+// can fork while this file holds a write descriptor: a forked child inherits
+// every open descriptor until its exec, and exec'ing a script that a child
+// still holds open for writing fails with ETXTBSY ("text file busy",
+// golang/go#22315). The tests run in parallel, so another test's fork would
+// otherwise hit the script this one is about to run.
 func fakeBin(t *testing.T, name, body string) string {
 	t.Helper()
 
 	p := filepath.Join(t.TempDir(), name)
+
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+
 	if err := os.WriteFile(p, []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
