@@ -1,0 +1,14 @@
+# expect: chart.allowTags needs subscribeAs image
+git:
+  repoURL: https://git.example.com/acme/environments.git
+projects:
+  - name: site
+    pinKey: site
+    chart:
+      repoURL: oci://registry.example.com/sites/web
+      semver: ">=1.0.0"
+      allowTags:
+        - '\.main\.'
+    stages:
+      - name: dev
+        autoPromote: true

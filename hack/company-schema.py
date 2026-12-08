@@ -266,6 +266,7 @@ def generated_project_schema(root):
                             "properties": {
                                 "artifact": {"type": "string", "minLength": 1, "pattern": "^(oci://)?[^:@]+$", "description": "The artifact's repository, <registry>/<path>, without a tag or digest: what the Warehouse subscribes to and the static-site chart serves at the pinned digest."},
                                 "semver": chart["semver"],
+                                "allowTags": dict(chart["allowTags"], description="Regular expressions (Go RE2) of which a tag must match one to be discovered (the image subscription's allowTagsRegexes); each source takes them unless it gives its own. Unset, every tag in the range is eligible."),
                                 "kind": {"type": "string", "enum": ["static-site"], "description": "The kind of the companion's install: static-site (default and only)."},
                                 "sources": {
                                     "type": "object", "propertyNames": dict(NAME, maxLength=30),
@@ -274,6 +275,7 @@ def generated_project_schema(root):
                                         "properties": {
                                             "artifact": {"type": "string", "minLength": 1, "pattern": "^(oci://)?[^:@]+$", "description": "The artifact's repository in that source, <registry>/<path>, without a tag or digest."},
                                             "semver": dict(chart["semver"], description="The range of the artifact from that source; default the companion's semver."),
+                                            "allowTags": dict(chart["allowTags"], description="The tags of the artifact from that source, as regular expressions (Go RE2) of which a tag must match one; default the companion's allowTags. One repository can feed two sources: every preview build in one, builds of master alone (\\.master\\.) in the other."),
                                         },
                                     },
                                     "description": "The companion from a further source of project.sources, by its name: the Warehouses of that source subscribe to this artifact in place of the companion's, and an install on a cluster whose Stage takes the source (pipeline.stageSources) serves it. A source not named here gives the companion's own artifact.",

@@ -685,6 +685,9 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 				for _, cn := range slices.Sorted(maps.Keys(companions)) {
 					co := parity.Map(companions[cn])
 					sub := map[string]any{"repoURL": strings.TrimPrefix(co["artifact"].(string), "oci://"), "semver": co["semver"], "subscribeAs": "image", "pin": "digest"}
+					if tags, ok := co["allowTags"]; ok {
+						sub["allowTags"] = tags
+					}
 					// The companion from each further source it names.
 					if named := parity.Map(co["sources"]); len(named) > 0 {
 						from := map[string]any{}
@@ -692,6 +695,9 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 							one := map[string]any{"repoURL": strings.TrimPrefix(parity.Map(sv)["artifact"].(string), "oci://")}
 							if semver, ok := parity.Map(sv)["semver"]; ok {
 								one["semver"] = semver
+							}
+							if tags, ok := parity.Map(sv)["allowTags"]; ok {
+								one["allowTags"] = tags
 							}
 							from[sn] = one
 						}

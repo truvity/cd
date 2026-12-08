@@ -253,7 +253,7 @@ spec:
         site:
           artifact:
             digest: sha256:4444444444444444444444444444444444444444444444444444444444444444
-            ref: preview.example.com/static/shop/web-main
+            ref: preview.example.com/static/shop/web
     path: .
     repoURL: oci://registry.example.com/charts/static-site
     targetRevision: 3.12.0
@@ -673,12 +673,11 @@ spec:
           path: ./repo/projects/shop/master/dev/pin.yaml
           updates:
           - key: pins.dev-master-web
-            value: ${{ imageFrom("preview.example.com/static/shop/web-main").Digest
-              }}
+            value: ${{ imageFrom("preview.example.com/static/shop/web").Digest }}
         uses: yaml-update
       - as: commit
         config:
-          message: 'chore(shop): promote ${{ imageFrom("preview.example.com/static/shop/web-main").Digest
+          message: 'chore(shop): promote ${{ imageFrom("preview.example.com/static/shop/web").Digest
             }} to dev for master'
           path: ./repo
         retry:
@@ -791,10 +790,12 @@ spec:
   interval: 5m0s
   subscriptions:
   - image:
+      allowTagsRegexes:
+      - \.main\.g[0-9a-f]{7}$
       constraint: '>=1.0.0-0'
       discoveryLimit: 20
       imageSelectionStrategy: SemVer
-      repoURL: preview.example.com/static/shop/web-main
+      repoURL: preview.example.com/static/shop/web
       strictSemvers: false
 
 ---
@@ -851,10 +852,12 @@ spec:
   interval: 5m0s
   subscriptions:
   - image:
+      allowTagsRegexes:
+      - \.main\.g[0-9a-f]{7}$
       constraint: '>=1.0.0-0'
       discoveryLimit: 20
       imageSelectionStrategy: SemVer
-      repoURL: preview.example.com/static/shop/web-main
+      repoURL: preview.example.com/static/shop/web
       strictSemvers: false
 
 ---
@@ -911,10 +914,12 @@ spec:
   interval: 5m0s
   subscriptions:
   - image:
+      allowTagsRegexes:
+      - \.main\.g[0-9a-f]{7}$
       constraint: '>=1.0.0-0'
       discoveryLimit: 20
       imageSelectionStrategy: SemVer
-      repoURL: preview.example.com/static/shop/web-main
+      repoURL: preview.example.com/static/shop/web
       strictSemvers: false
 
 ---
@@ -971,10 +976,12 @@ spec:
   interval: 5m0s
   subscriptions:
   - image:
+      allowTagsRegexes:
+      - \.main\.g[0-9a-f]{7}$
       constraint: '>=1.0.0-0'
       discoveryLimit: 20
       imageSelectionStrategy: SemVer
-      repoURL: preview.example.com/static/shop/web-main
+      repoURL: preview.example.com/static/shop/web
       strictSemvers: false
 
 ---
