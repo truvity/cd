@@ -411,6 +411,23 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- end -}}
 {{- $_ := set $p "access" (dict "subjects" $subjects) -}}
 {{- $_ := set $p "stages" $stages -}}
+{{- /* A customer's Warehouse of a source exists only where one of its Stages
+       takes it. Every customer gets a key for every named source above, but
+       a customer takes either its own Warehouse or, with stageSources or
+       lane.source, its Warehouse of that source: the rest would poll their
+       registries for Freight that no Stage requests. */ -}}
+{{- if and $customers (not $components) -}}
+{{- $read := dict -}}
+{{- range $s := $stages -}}{{- with $s.source -}}{{- $_ := set $read . true -}}{{- end -}}{{- end -}}
+{{- $kept := dict -}}
+{{- range $k, $v := ($p.sources | default dict) -}}{{- if hasKey $read $k -}}{{- $_ := set $kept $k $v -}}{{- end -}}{{- end -}}
+{{- $_ := set $p "sources" $kept -}}
+{{- with $p.sourceCompanions -}}
+{{- $keptCo := dict -}}
+{{- range $k, $v := . -}}{{- if hasKey $read $k -}}{{- $_ := set $keptCo $k $v -}}{{- end -}}{{- end -}}
+{{- $_ := set $p "sourceCompanions" $keptCo -}}
+{{- end -}}
+{{- end -}}
 {{- if $customers -}}{{- $_ := set $p "customerWarehousesOnly" true -}}{{- end -}}
 {{- if $components -}}{{- $_ := set $p "componentChains" true -}}{{- end -}}
 {{- range $k := list "stageOrder" "upstreams" "autoPromote" "noAutoPromote" "noPrereleases" "stageSources" "applications" "applicationsByStage" "e2eStages" "e2eApplication" "e2eApplications" "metricsGateStages" "customers" "components" -}}
