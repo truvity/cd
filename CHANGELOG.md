@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.57.1
 
 - **Behaviour change (`cd-pipeline`, fix):** a project with customers and named sources no longer renders Warehouses that no Stage reads. Each customer got its own Warehouse and one Warehouse for every named source (`<warehouse>-<customer>-<source>`), although its Stages take only one of them: its own, or, with `stageSources` or `lane.source`, its Warehouse of that source. The others polled their registries and made Freight that nothing requested; with three sources, two of every customer's three Warehouses led nowhere. A customer's Warehouse of a source (and its own) is now rendered only where one of its Stages takes it. The Stages and their requested Freight are unchanged. Where the render is synced with pruning, the Warehouses that disappear are deleted with their Freight; no Stage loses Freight it can request. Projects without customers, and projects with components, render as before. Goldens `cd-project/lane-sources` and `cd-project/lane-sources-tag-filter` lose 8 Warehouses each; no other golden moves. The packaged `cd-pipeline` of `cd-project` is refreshed.
 
