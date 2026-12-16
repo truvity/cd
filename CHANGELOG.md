@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.57.2
 
 - **Added:** the metrics gate on one customer's install. `cd-pipeline` and `cd-project` take the project's (`cd-project`: the platform's sealed `pipeline.project`) `metricsGateInstallStages`, the names of single installs' Stages as `graph.stageName` gives them (`devel-internal-primary-demo`, not the cluster `devel`): with customers or components each of those Stages, and no other Stage of its cluster, names `<slug>-<stage>-metrics-gate` in its verification, where `metricsGateStages` gates every chain's Stage of a cluster and so every customer's install on it. The key is refused without customers or components, and an entry that is not an install's Stage is refused (`cd-pipeline` fixtures `metrics-gate-install-stage-unknown`, `metrics-gate-install-stages-no-customers`). New case `cd-pipeline/metrics-gate-install-stages` (golden). Unset, every existing render is byte-identical (no existing golden moves); `metricsGateStages` is unchanged. The packaged `cd-pipeline` of `cd-project` is refreshed.
 
