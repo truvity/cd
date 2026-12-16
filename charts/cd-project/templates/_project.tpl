@@ -187,6 +187,14 @@ Call with the chart's root context.
     {{- fail (printf "cd-project: project.pipeline.upstreams: %q is not a Stage of project.pipeline.stageOrder" $s) -}}
   {{- end -}}
 {{- end -}}
+{{- /* upstreams: {X: []} takes X's Freight straight from its Warehouse, same
+       as a Stage with no upstream at all: it auto-promotes unless held back.
+       Say so, rather than leaving it to that rule by accident. */ -}}
+{{- range $s := keys ($p.pipeline.upstreams | default dict) | sortAlpha -}}
+  {{- if and (eq (len (index $p.pipeline.upstreams $s)) 0) (not (has $s ($p.pipeline.autoPromote | default list))) (not (has $s ($p.pipeline.noAutoPromote | default list))) -}}
+    {{- fail (printf "cd-project: project.pipeline.upstreams.%s is empty: say whether it auto-promotes, in project.pipeline.autoPromote or project.pipeline.noAutoPromote" $s) -}}
+  {{- end -}}
+{{- end -}}
 {{- $sources := $p.sources | default dict -}}
 {{- $chartName := last (splitList "/" (dig "chart" "" ($p.source | default dict))) -}}
 {{- range $sn := ternary (keys $sources | sortAlpha) list (not (empty $p.source)) -}}
