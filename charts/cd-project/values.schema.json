@@ -1972,6 +1972,16 @@
               },
               "description": "Stages of project.pipeline.stageOrder that run the platform's metrics gate after a promotion: each names `<slug>-<stage>-metrics-gate` in its verification, and the gate's ServiceAccount, ConfigMap and AnalysisTemplate are the platform's (rendered where the gate runs, never here)."
             },
+            "metricsGateInstallStages": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "maxLength": 63
+              },
+              "description": "With project.customers or project.components, the Stages of single installs that run the platform's metrics gate after a promotion, each named as cd-pipeline names its install's Stage (graph.stageName: `devel-internal-primary-demo`, not the cluster `devel`): each names `<slug>-<stage>-metrics-gate` in its verification and no other Stage of its cluster does, where metricsGateStages gates every chain's Stage of a cluster. The gate's ServiceAccount, ConfigMap and AnalysisTemplate are the platform's (rendered where the gate runs, never here)."
+            },
             "e2eStages": {
               "type": "array",
               "uniqueItems": true,

@@ -611,7 +611,12 @@ own `upstreams` replaces the entries it names. Then, for each Stage of
   names alone, and a name that is no Stage is refused
   (`tests/cases/cd-pipeline/e2e-stages-customers`);
 - it runs the promoted-version check when `graph.promotedVersion` is true, and
-  the metrics gate on the Stages `metricsGateStages` lists;
+  the metrics gate on the Stages `metricsGateStages` lists (every chain's
+  Stage of that cluster); with customers or components
+  `metricsGateInstallStages` names the Stages of single installs
+  (`graph.stageName`) that run it instead, and no other Stage of their cluster
+  (`tests/cases/cd-pipeline/metrics-gate-install-stages`; a name that is no
+  Stage, or any with no customers or components, is refused);
 - it takes the source `stageSources.<stage>` names, else `chart`.
 
 The project's first Stage is the last one, in order, with no upstream.
@@ -1439,6 +1444,18 @@ endpoints and bake numbers (`tests/cases/cd-project/metrics-gate`). A Stage
 that is not in `stageOrder` is refused, and the gate's own settings stay out
 of a company's reach (`pipeline.metricsGate` is refused, fixture
 `pipeline-metrics-gate`).
+
+With `project.customers` or `project.components` a Stage of `stageOrder` is
+every customer's, so `metricsGateStages` would gate each install on that
+cluster, including those the platform has no gate for. The sealed
+`pipeline.project.metricsGateInstallStages` gates single installs instead: each
+entry is one install's Stage named as cd-pipeline names it (`graph.stageName`,
+`devel-internal-primary-demo`, not the cluster `devel`), and only that Stage
+names `<slug>-<stage>-metrics-gate`. An entry that is not an install's Stage,
+or any entry with neither customers nor components, is refused. cd-pipeline
+takes the same key (`tests/cases/cd-pipeline/metrics-gate-install-stages`;
+fixtures `metrics-gate-install-stage-unknown` and
+`metrics-gate-install-stages-no-customers`).
 
 ### Company and platform
 

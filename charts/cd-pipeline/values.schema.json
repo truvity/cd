@@ -1801,6 +1801,14 @@
             },
             "description": "Derived Stages that run the metrics gate."
           },
+          "metricsGateInstallStages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "With customers or components, the names of the customers' or components' Stages (graph.stageName) that run the metrics gate: one Stage each, not every chain's Stage of its cluster."
+          },
           "metricsGate": {
             "type": "object",
             "additionalProperties": false,
