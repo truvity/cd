@@ -24,7 +24,9 @@ The rules, for each Stage of `stageOrder`, in that order:
   components `e2eStages` also takes the name of one customer's (or
   component's) Stage, and `e2eApplications` is keyed by such names.
 - verification: the promoted-version check when `graph.promotedVersion`, the
-  metrics gate on the Stages `metricsGateStages` lists.
+  metrics gate on the Stages `metricsGateStages` lists (every chain's Stage
+  of a cluster) and, with customers or components, on the one Stage each name
+  in `metricsGateInstallStages` gives.
 - source: `stageSources` for the Stage (a key of `sources`), else none (the
   project's `chart`); with customers, the customer's own source, or its
   source of that name (`<customer>-<source>`); for a lane customer without
@@ -344,7 +346,10 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- end -}}
 {{- /* A digest pin has no chart version for the check to compare: the Stage omits it. */ -}}
 {{- $verif := dict "promotedVersion" (and ($g.promotedVersion | default false) (ne ($stChart.pin | default "tag") "digest")) -}}
-{{- if has $st ($p.metricsGateStages | default list) -}}{{- $_ := set $verif "metricsGate" true -}}{{- end -}}
+{{- /* `metricsGateStages` gates a Stage of stageOrder (every chain's of it);
+       `metricsGateInstallStages` gates one customer's (or component's) Stage
+       by its own name, and no other Stage of its cluster. */ -}}
+{{- if or (has $st ($p.metricsGateStages | default list)) (and (or $customers $components) (has $sname ($p.metricsGateInstallStages | default list))) -}}{{- $_ := set $verif "metricsGate" true -}}{{- end -}}
 {{- $_ := set $s "verification" $verif -}}
 {{- $stages = append $stages $s -}}
 {{- end -}}
@@ -363,6 +368,20 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- range $e := ($p.e2eStages | default list) -}}
 {{- if not (or (has $e $order) (hasKey $made $e)) -}}
 {{- fail (printf "cd-pipeline: projects.%s.e2eStages: %q is neither a Stage of stageOrder nor the name of a customer's or a component's Stage" $name $e) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- /* A metrics-gated install Stage is one Stage's name, as graph.stageName
+       gives it: a cluster (or any Stage of stageOrder) gates every chain's. */ -}}
+{{- if $p.metricsGateInstallStages -}}
+{{- if not (or $customers $components) -}}
+{{- fail (printf "cd-pipeline: projects.%s.metricsGateInstallStages needs customers or components: a Stage of stageOrder is gated through metricsGateStages" $name) -}}
+{{- end -}}
+{{- $madeG := dict -}}
+{{- range $s := $stages -}}{{- $_ := set $madeG $s.name true -}}{{- end -}}
+{{- range $e := $p.metricsGateInstallStages -}}
+{{- if not (hasKey $madeG $e) -}}
+{{- fail (printf "cd-pipeline: projects.%s.metricsGateInstallStages: %q is not the name of a customer's or a component's Stage" $name $e) -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}
@@ -430,7 +449,7 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- end -}}
 {{- if $customers -}}{{- $_ := set $p "customerWarehousesOnly" true -}}{{- end -}}
 {{- if $components -}}{{- $_ := set $p "componentChains" true -}}{{- end -}}
-{{- range $k := list "stageOrder" "upstreams" "autoPromote" "noAutoPromote" "noPrereleases" "stageSources" "applications" "applicationsByStage" "e2eStages" "e2eApplication" "e2eApplications" "metricsGateStages" "customers" "components" -}}
+{{- range $k := list "stageOrder" "upstreams" "autoPromote" "noAutoPromote" "noPrereleases" "stageSources" "applications" "applicationsByStage" "e2eStages" "e2eApplication" "e2eApplications" "metricsGateStages" "metricsGateInstallStages" "customers" "components" -}}
 {{- $_ := unset $p $k -}}
 {{- end -}}
 {{- toYaml $p -}}

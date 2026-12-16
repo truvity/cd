@@ -630,6 +630,10 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 			if gated := parity.List(kargo["metricsGateStages"]); len(gated) > 0 {
 				p["metricsGateStages"] = gated
 			}
+			// And the Stages of single installs it gates.
+			if gated := parity.List(kargo["metricsGateInstallStages"]); len(gated) > 0 {
+				p["metricsGateInstallStages"] = gated
+			}
 			// The platform's end-to-end Stages, each with the Application
 			// cd-delivery renders for its cluster's end-to-end ring:
 			// <applicationPrefix><project><applicationSuffixes.e2e or -e2e>.

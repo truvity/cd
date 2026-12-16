@@ -70,7 +70,8 @@ promotedVersion:
   objects: true
 
 # The metrics gate (`stages[].verification.metricsGate`, or a derived Stage
-# that `metricsGateStages` lists): a Job that waits until the promoted version
+# that `metricsGateStages` lists, or, with customers or components, the Stage
+# of one install that `metricsGateInstallStages` names): a Job that waits until the promoted version
 # is the only one serving, then bakes on a sample count of prober journeys read
 # from a Prometheus-compatible endpoint (files/verify-metrics-gate.sh; with
 # `gateImage`, the promotion-gate image's `metrics-gate`, no script and no jq).

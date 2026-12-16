@@ -138,6 +138,23 @@ Call with the chart's root context.
     {{- fail (printf "cd-project: pipeline.project.metricsGateStages: %q is not a Stage of project.pipeline.stageOrder" $s) -}}
   {{- end -}}
 {{- end -}}
+{{- /* The Stages of single installs the platform's metrics gate runs on:
+       with customers or components each is named as cd-pipeline names its
+       install's Stage (graph.stageName), and the other Stages of its cluster
+       are not gated. */ -}}
+{{- $gateInstalls := dig "project" "metricsGateInstallStages" list $v.pipeline -}}
+{{- if $gateInstalls -}}
+  {{- if not (or $p.customers $p.components) -}}
+    {{- fail "cd-project: pipeline.project.metricsGateInstallStages needs project.customers or project.components: a Stage of project.pipeline.stageOrder is gated through pipeline.project.metricsGateStages" -}}
+  {{- end -}}
+  {{- $gateKeys := list -}}
+  {{- range $i := $installs -}}{{- if not $i.companion -}}{{- $gateKeys = append $gateKeys $i.key -}}{{- end -}}{{- end -}}
+  {{- range $s := $gateInstalls -}}
+    {{- if not (has $s $gateKeys) -}}
+      {{- fail (printf "cd-project: pipeline.project.metricsGateInstallStages: %q is not the Stage of a customer's install: it is named as its install's Stage is (%s)" $s (join ", " $gateKeys)) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- /* The Stages whose promotion runs the end-to-end Application: the
        Application is the one cd-delivery renders for the install's e2e ring,
        so the install's product must ask for it. With customers or components
@@ -395,7 +412,8 @@ Call with the chart's root context.
        guard. */ -}}
 {{- $_ := set $values.promotedVersion "objects" false -}}
 {{- /* So is the metrics gate's, on the Stages the platform's sealed
-       pipeline.project.metricsGateStages lists: each names
+       pipeline.project.metricsGateStages or metricsGateInstallStages
+       lists: each names
        `<slug>-<stage>-metrics-gate`, and the gate's ServiceAccount,
        ConfigMap and AnalysisTemplate are the platform's. */ -}}
 {{- $_ := set $values.metricsGate "objects" false -}}
@@ -426,6 +444,7 @@ Call with the chart's root context.
 {{- with concat ($p.pipeline.noPrereleases | default list) (dig "project" "noPrereleases" list $v.pipeline) | uniq -}}{{- $_ := set $project "noPrereleases" . -}}{{- end -}}
 {{- with $p.pipeline.upstreams -}}{{- $_ := set $project "upstreams" . -}}{{- end -}}
 {{- with dig "project" "metricsGateStages" list $v.pipeline -}}{{- $_ := set $project "metricsGateStages" . -}}{{- end -}}
+{{- with dig "project" "metricsGateInstallStages" list $v.pipeline -}}{{- $_ := set $project "metricsGateInstallStages" . -}}{{- end -}}
 {{- /* The graph says which Stages run the end-to-end Application; what it is
        called is cd-delivery's: the cluster's prefix, the install's name and
        the end-to-end ring's suffix, as the Application is rendered. The
