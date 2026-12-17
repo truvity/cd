@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.59.0
 
 - **Added:** `products.<name>.finalizer` (every kind, boolean) decides the Argo CD resources finalizer of that product's Applications, every ring it renders, in place of `platform.finalizer`: the product's, if set; else the platform's; else on. One call renders several products, so the platform's switch could not be turned off for one of them. With `finalizer: false` on a product, removing its Applications no longer makes Argo CD delete what they deployed, so they can be moved to another release: turn it off for that product first, then move it. The other products of the call keep theirs; a non-boolean is refused by the schema (`cd-delivery` fixture `product-finalizer-not-a-boolean`). New cases `cd-delivery/product-finalizer` and `cd-delivery/product-finalizer-platform-off` (goldens). Unset, every existing render is byte-identical (no existing golden moves). The packaged `cd-delivery` of `cd-company` and `cd-project`, and their schemas, are refreshed.
 
