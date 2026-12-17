@@ -238,6 +238,22 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- fail (printf "cd-pipeline: projects.%s.noPrereleases: %q is not a Stage of stageOrder" $name $st) -}}
 {{- end -}}
 {{- end -}}
+{{- /* CHARTLESS STAGES: Stages of stageOrder where the project's chart is not
+       installed, only its companions. Every chain's Stage of such a cluster
+       promotes the companions' pins alone and is verified by their checks
+       alone, from the same Freight, which still carries the chart for the
+       other Stages. */ -}}
+{{- $chartless := $p.chartlessStages | default list -}}
+{{- range $st := $chartless -}}
+{{- if not (has $st $order) -}}
+{{- fail (printf "cd-pipeline: projects.%s.chartlessStages: %q is not a Stage of stageOrder" $name $st) -}}
+{{- end -}}
+{{- end -}}
+{{- if $chartless -}}
+{{- if not $p.companions -}}{{- fail (printf "cd-pipeline: projects.%s.chartlessStages needs companions: a Stage without the chart promotes its companions alone" $name) -}}{{- end -}}
+{{- if not ($p.chart | default dict).repoURL -}}{{- fail (printf "cd-pipeline: projects.%s.chartlessStages needs chart: a project of companions alone has no chart on any Stage" $name) -}}{{- end -}}
+{{- if $components -}}{{- fail (printf "cd-pipeline: projects.%s.chartlessStages with components: each component is a chart" $name) -}}{{- end -}}
+{{- end -}}
 {{- $upstream := dict -}}
 {{- $first := "" -}}
 {{- range $st := $order -}}
@@ -346,6 +362,9 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- end -}}
 {{- /* A digest pin has no chart version for the check to compare: the Stage omits it. */ -}}
 {{- $verif := dict "promotedVersion" (and ($g.promotedVersion | default false) (ne ($stChart.pin | default "tag") "digest")) -}}
+{{- /* A Stage without the chart (chartlessStages) keeps the companions'
+       checks: rendered without the chart, it has no check of the chart. */ -}}
+{{- if has $st $chartless -}}{{- $_ := set $s "chartless" true -}}{{- end -}}
 {{- /* `metricsGateStages` gates a Stage of stageOrder (every chain's of it);
        `metricsGateInstallStages` gates one customer's (or component's) Stage
        by its own name, and no other Stage of its cluster. */ -}}
@@ -449,7 +468,7 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- end -}}
 {{- if $customers -}}{{- $_ := set $p "customerWarehousesOnly" true -}}{{- end -}}
 {{- if $components -}}{{- $_ := set $p "componentChains" true -}}{{- end -}}
-{{- range $k := list "stageOrder" "upstreams" "autoPromote" "noAutoPromote" "noPrereleases" "stageSources" "applications" "applicationsByStage" "e2eStages" "e2eApplication" "e2eApplications" "metricsGateStages" "metricsGateInstallStages" "customers" "components" -}}
+{{- range $k := list "stageOrder" "upstreams" "autoPromote" "noAutoPromote" "noPrereleases" "stageSources" "applications" "applicationsByStage" "chartlessStages" "e2eStages" "e2eApplication" "e2eApplications" "metricsGateStages" "metricsGateInstallStages" "customers" "components" -}}
 {{- $_ := unset $p $k -}}
 {{- end -}}
 {{- toYaml $p -}}

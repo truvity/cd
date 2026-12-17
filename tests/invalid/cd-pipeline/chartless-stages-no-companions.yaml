@@ -1,0 +1,34 @@
+# expect: chartlessStages needs companions
+git:
+  repoURL: https://git.example.com/acme/gitops.git
+promotion:
+  pinFile: "projects/{slug}/{customer}/{stage}/pin.yaml"
+  pinKey: "pins.{stage}-{customer}"
+graph:
+  promotedVersion: true
+  upstreams:
+    stage: [dev]
+  applicationName: "{stage}-{customer}-{app}"
+projects:
+  - name: cd-acme-shop
+    slug: shop
+    vendor: acme
+    warehouse:
+      name: shop
+    chart:
+      repoURL: oci://registry.example.com/charts/shop/api
+      semver: ">=1.0.0 <2.0.0"
+    customers:
+      - name: globex
+        chart:
+          repoURL: oci://registry.example.com/charts/shop/api-globex
+          semver: ">=1.0.0 <2.0.0"
+      - name: initech
+        chart:
+          repoURL: oci://registry.example.com/charts/shop/api-initech
+          semver: ">=1.0.0 <2.0.0"
+    applications: [shop-api]
+    stageOrder: [dev, stage]
+    applicationsByStage:
+      stage: [shop-api]
+    chartlessStages: [stage]

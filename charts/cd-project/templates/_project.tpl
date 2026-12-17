@@ -103,6 +103,7 @@ Call with the chart's root context.
   {{- fail "cd-project: project.source.infraChart: kind chart has one ring (app) and no infra chart" -}}
 {{- end -}}
 {{- $order := $p.pipeline.stageOrder -}}
+{{- include "cd-project.checkChartClusters" $v -}}
 {{- range $s := $order -}}
   {{- if not (has $s $p.clusters) -}}
     {{- fail (printf "cd-project: project.pipeline.stageOrder: %q is not a cluster of project.clusters (a Stage promotes the pin of its cluster)" $s) -}}
@@ -550,6 +551,23 @@ Call with the chart's root context.
   {{- /* With companions alone there is no install of a chart to watch. */ -}}
   {{- if not $src -}}{{- $apps = rest $apps -}}{{- end -}}
   {{- $_ := set $project "applications" $apps -}}
+  {{- /* Nor on a cluster without the chart (pipeline.project.chartClusters):
+         its Stages promote and watch the companions alone. */ -}}
+  {{- with dig "project" "chartClusters" list $v.pipeline -}}
+    {{- $chartClusters := . -}}
+    {{- $chartless := list -}}
+    {{- $byStage := dict -}}
+    {{- range $st := $p.pipeline.stageOrder -}}
+      {{- if not (has $st $chartClusters) -}}
+        {{- $chartless = append $chartless $st -}}
+        {{- $_ := set $byStage $st (rest $apps) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $chartless -}}
+      {{- $_ := set $project "chartlessStages" . -}}
+      {{- $_ := set $project "applicationsByStage" $byStage -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 {{- with (include "cd-project.installs" . | fromYaml).customers -}}
   {{- $customers := list -}}
@@ -843,8 +861,18 @@ Call with the chart's root context.
   {{- end -}}
 {{- end -}}
 {{- /* A project of companions alone installs its companions and no chart:
-       the Stage's own key names nothing. */ -}}
-{{- $all := ternary (concat $installs $parts) $parts (or (not (empty $p.source)) (not (empty $p.components))) -}}
+       the Stage's own key names nothing. Nor does it on a cluster the
+       platform leaves out of pipeline.project.chartClusters: there each
+       install is its companions alone. */ -}}
+{{- $chartClusters := dig "project" "chartClusters" list ($v.pipeline | default dict) -}}
+{{- $charted := $installs -}}
+{{- if $chartClusters -}}
+  {{- $charted = list -}}
+  {{- range $i := $installs -}}
+    {{- if has $i.cluster $chartClusters -}}{{- $charted = append $charted $i -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $all := ternary (concat $charted $parts) $parts (or (not (empty $p.source)) (not (empty $p.components))) -}}
 {{- $seenKeys := dict -}}
 {{- range $i := $all -}}
   {{- if hasKey $seenKeys $i.key -}}
@@ -1114,4 +1142,30 @@ project.components. Call with .Values.
 */}}
 {{- define "cd-project.stageName" -}}
 {{- dig "graph" "stageName" (ternary "{stage}-{customer}-{component}" "{stage}-{customer}" (not (empty .project.components))) (.pipeline | default dict) -}}
+{{- end -}}
+
+{{/*
+The platform's pipeline.project.chartClusters: clusters of project.clusters
+where the project's chart is installed, the others taking its companions
+alone. Only for a project with a chart (project.source) and companions, not
+one of components. Call with .Values.
+*/}}
+{{- define "cd-project.checkChartClusters" -}}
+{{- $p := .project -}}
+{{- with dig "project" "chartClusters" list .pipeline -}}
+  {{- if not $p.source -}}
+    {{- fail "cd-project: pipeline.project.chartClusters needs project.source: a project of companions alone installs no chart on any cluster" -}}
+  {{- end -}}
+  {{- if not $p.companions -}}
+    {{- fail "cd-project: pipeline.project.chartClusters needs project.companions: on the other clusters an install is its companions alone" -}}
+  {{- end -}}
+  {{- if $p.components -}}
+    {{- fail "cd-project: pipeline.project.chartClusters with project.components: each component is a chart" -}}
+  {{- end -}}
+  {{- range $c := . -}}
+    {{- if not (has $c $p.clusters) -}}
+      {{- fail (printf "cd-project: pipeline.project.chartClusters: %q is not a cluster of project.clusters" $c) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- end -}}
