@@ -1,0 +1,529 @@
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-kept-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: kept
+  project: kept-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: kept-infra
+      valuesObject:
+        events:
+          account: kept
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: kept
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: kept-pg-runtime
+          runtimeRole: kept_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/kept-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-kept
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: kept
+  project: kept-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: kept
+      valuesObject:
+        database:
+          app:
+            passwordSecret: kept-pg-runtime
+            role: kept_app
+          host: kept-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: kept
+        route:
+          enabled: true
+          hostname: kept.example.com
+        serviceAccount:
+          app:
+            name: kept
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/kept
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: east-moving-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: moving
+  project: moving-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: moving-infra
+      valuesObject:
+        cloud:
+          accountID: example-account
+          bucket: example-east-moving-moving
+          clusterName: east
+          iamName: east-moving-moving
+          permissionsBoundary: example-boundary
+          region: example-region-1
+          serviceAccount: moving
+        events:
+          account: moving
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: moving
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: moving-pg-runtime
+          runtimeRole: moving_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/moving-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: east-moving
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: moving
+  project: moving-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: moving
+      valuesObject:
+        archive:
+          bucket:
+            name: example-east-moving-moving
+            region: example-region-1
+        database:
+          app:
+            passwordSecret: moving-pg-runtime
+            role: moving_app
+          host: moving-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: moving
+        route:
+          enabled: true
+          hostname: moving.example.com
+        serviceAccount:
+          app:
+            name: moving
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/moving
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: east-moving-e2e
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: moving
+  project: moving-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: moving-e2e
+      valuesObject:
+        appRelease: moving
+        archive:
+          bucket: example-east-moving-moving
+          region: example-region-1
+        database:
+          app:
+            passwordSecret: moving-pg-runtime
+            role: moving_app
+          host: moving-infra-pg-rw
+          name: moving
+          owner:
+            role: moving_owner
+        events:
+          requestSubject: moving.request
+          stream: moving-events
+        job:
+          annotations:
+            argocd.argoproj.io/sync-options: Force=true,Replace=true
+        mode: full
+        prober:
+          enabled: true
+          interval: 30s
+        serviceAccount:
+          create: true
+          name: moving-e2e
+        traces:
+          caConfigMap: private-ca
+          tokenExchange:
+            audience: issuer
+            client: trace-reader
+            tokenURL: https://issuer.example/token
+          url: https://traces.example/select/jaeger
+    path: .
+    repoURL: oci://registry.example.com/charts/moving-e2e
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: east-parked-chart
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: parked-chart
+  project: parked-chart-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: parked-chart
+      valuesObject: {}
+    path: .
+    repoURL: oci://registry.example.com/charts/parked-chart
+    targetRevision: 2.3.4
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: east-parked-site-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: parked-site
+  project: parked-site-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: parked-site
+      valuesObject:
+        fullnameOverride: parked-site
+        installName: parked-site
+        serviceAccount:
+          name: parked-site
+    path: .
+    repoURL: oci://registry.example.com/charts/static-site-infra
+    targetRevision: 3.12.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: east-parked-site
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: parked-site
+  project: parked-site-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: parked-site
+      valuesObject:
+        fullnameOverride: parked-site
+        serviceAccount:
+          name: parked-site
+        site:
+          artifact:
+            digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            ref: registry.example.com/sites/parked
+    path: .
+    repoURL: oci://registry.example.com/charts/static-site
+    targetRevision: 3.12.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-staying-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: staying
+  project: staying-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: staying-infra
+      valuesObject:
+        events:
+          account: staying
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: staying
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: staying-pg-runtime
+          runtimeRole: staying_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/staying-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-staying
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: staying
+  project: staying-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: staying
+      valuesObject:
+        database:
+          app:
+            passwordSecret: staying-pg-runtime
+            role: staying_app
+          host: staying-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: staying
+        route:
+          enabled: true
+          hostname: staying.example.com
+        serviceAccount:
+          app:
+            name: staying
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/staying
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-staying-chart
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: staying-chart
+  project: staying-chart-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: staying-chart
+      valuesObject: {}
+    path: .
+    repoURL: oci://registry.example.com/charts/staying-chart
+    targetRevision: 2.3.4
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false

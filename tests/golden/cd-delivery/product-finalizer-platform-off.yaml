@@ -1,0 +1,201 @@
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: east-following-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: following
+  project: following-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: following-infra
+      valuesObject:
+        events:
+          account: following
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: following
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: following-pg-runtime
+          runtimeRole: following_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/following-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: east-following
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: following
+  project: following-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: following
+      valuesObject:
+        database:
+          app:
+            passwordSecret: following-pg-runtime
+            role: following_app
+          host: following-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: following
+        route:
+          enabled: true
+          hostname: following.example.com
+        serviceAccount:
+          app:
+            name: following
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/following
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-kept-infra
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: kept
+  project: kept-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: kept-infra
+      valuesObject:
+        events:
+          account: kept
+          maxAge: 24h
+          replicas: 1
+          storage: file
+        installName: kept
+        postgres:
+          instances: 1
+          runtimePassword:
+            generate: true
+          runtimePasswordSecret: kept-pg-runtime
+          runtimeRole: kept_app
+          storage: 2Gi
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/kept-infra
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false
+
+---
+# Source: cd-delivery/templates/applications.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+  name: east-kept
+  namespace: argocd
+spec:
+  destination:
+    name: east
+    namespace: kept
+  project: kept-east
+  revisionHistoryLimit: 3
+  sources:
+  - helm:
+      releaseName: kept
+      valuesObject:
+        database:
+          app:
+            passwordSecret: kept-pg-runtime
+            role: kept_app
+          host: kept-infra-pg-rw
+        events:
+          url: nats://broker.example:4222
+        installName: kept
+        route:
+          enabled: true
+          hostname: kept.example.com
+        serviceAccount:
+          app:
+            name: kept
+        tier: primary
+    path: .
+    repoURL: oci://registry.example.com/charts/kept
+    targetRevision: 1.0.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+      limit: -1
+      refresh: true
+    syncOptions:
+    - ServerSideApply=true
+    - CreateNamespace=false

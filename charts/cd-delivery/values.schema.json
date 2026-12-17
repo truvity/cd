@@ -972,6 +972,10 @@
             "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
             "description": "Kind `product` only, interface 2 or higher: the Helm release name of the product's rings, `<releaseName>`, `<releaseName>-infra` and `<releaseName>-e2e`, in place of the product's name (`keycloak` and `keycloak-infra` for the product `shared-sso-generic-keycloak`). At most 47 characters, so the longest release, `<releaseName>-infra`, fits Helm's 53. The install's own names stay the product's: `installName`, the namespace, the database and the identity (handed to the charts from interface 2, so a lower interface is refused). The end-to-end ring's `appRelease` follows it. For a stable install only: two installs that share a namespace must not share a release name (cd-project refuses it on a lane). Unset: the product's name, as before."
           },
+          "finalizer": {
+            "type": "boolean",
+            "description": "Every kind: whether the Applications of this product carry the Argo CD resources finalizer (every ring it renders), in place of `platform.finalizer`. `false` lets the product's Applications be removed without Argo CD deleting what they deployed, so they can be moved to another release: turn it off for the product first, then move it. Unset: `platform.finalizer`, which defaults to true."
+          },
           "vendor": {
             "type": "string",
             "minLength": 1,
