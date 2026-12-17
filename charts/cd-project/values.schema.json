@@ -1966,6 +1966,17 @@
               "minItems": 1,
               "description": "The components the platform registered for this product, each a chart of its own: project.components may name only these, and needs them. With them the default pipeline.graph.stageName is {stage}-{customer}-{component} and installName {project}-{customer}-{component}; an installName must name {component}."
             },
+            "chartClusters": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "maxLength": 63
+              },
+              "minItems": 1,
+              "description": "The clusters of project.clusters where the project's chart is installed. On the others each install is its companions alone: no Application of the chart, and a Stage that promotes the companions' pins alone and checks them alone (cd-pipeline chartlessStages), from the same Freight. Needs project.source and project.companions; not with project.components. Unset, the chart is installed on every cluster."
+            },
             "metricsGateStages": {
               "type": "array",
               "uniqueItems": true,

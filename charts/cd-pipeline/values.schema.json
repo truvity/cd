@@ -1772,6 +1772,14 @@
             },
             "description": "Replaces `applications` for the Stages it names."
           },
+          "chartlessStages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Stages of stageOrder where the chart is not installed, only the companions: every chain's Stage of each promotes the companions' pins alone and is verified by their checks alone. Needs chart and companions; not with components."
+          },
           "e2eStages": {
             "type": "array",
             "items": {

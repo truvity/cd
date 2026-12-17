@@ -137,6 +137,12 @@ pipeline to another party may render it elsewhere (createProject: false). */ -}}
 {{- with index $companionsOf . -}}{{- $_ := set $ps "companions" . -}}{{- end -}}
 {{- $sw = index ($p.sourceWarehouses | default dict) . | default (printf "%s-%s" $whName .) -}}
 {{- end -}}
+{{- /* A Stage without the chart (chartlessStages): its promotion writes the
+       companions' pins alone, as a project of companions alone does. */ -}}
+{{- if $s.chartless -}}
+{{- $ps = deepCopy $ps -}}
+{{- $_ := set $ps "chart" dict -}}
+{{- end -}}
 {{- if $s.from -}}
 {{- $us := (get $stages $s.from).source | default "" -}}
 {{- if ne ($s.source | default "") $us -}}{{- fail (printf "cd-pipeline: projects.%s.stages.%s takes source %q but its upstream %q takes %q; a Stage promotes only Freight of its own source" $name $s.name ($s.source | default "chart") $s.from ($us | default "chart")) -}}{{- end -}}
