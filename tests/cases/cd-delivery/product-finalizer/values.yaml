@@ -1,0 +1,72 @@
+# One call renders several products, so the resources finalizer cannot be
+# turned off for one of them by the platform. `moving` turns it off for its
+# own Applications (every ring: infrastructure, application and end-to-end),
+# to be moved to another release without Argo CD removing what they deployed;
+# `parked-chart` and `parked-site` do the same for a single chart and a static
+# site. `staying` and `staying-chart` say nothing and keep the platform's
+# (on by default); `kept` states it.
+platform:
+  clusterName: east
+  argocdNamespace: argocd
+  applicationPrefix: east-
+  appProject: "{product}-{cluster}"
+  chartRegistry: oci://registry.example.com/charts
+  postgres:
+    instances: 1
+    storage: 2Gi
+  events:
+    url: nats://broker.example:4222
+    storage: file
+    replicas: 1
+    maxAge: 24h
+    account: "{product}"
+  cloud:
+    accountID: example-account
+    region: example-region-1
+    permissionsBoundary: example-boundary
+    iamNameTemplate: "{cluster}-{slug}-{product}"
+    bucketNameTemplate: "example-{cluster}-{slug}-{product}"
+  e2e:
+    mode: full
+    proberInterval: 30s
+    traces:
+      url: https://traces.example/select/jaeger
+      tokenURL: https://issuer.example/token
+      client: trace-reader
+      audience: issuer
+      caConfigMap: private-ca
+products:
+  moving:
+    pin: 1.0.0
+    interface: 15
+    hostname: moving.example.com
+    finalizer: false
+    bucketSlug: moving
+    e2e:
+      enabled: true
+      events:
+        stream: moving-events
+        requestSubject: moving.request
+  staying:
+    pin: 1.0.0
+    interface: 15
+    hostname: staying.example.com
+  kept:
+    pin: 1.0.0
+    interface: 15
+    hostname: kept.example.com
+    finalizer: true
+  parked-chart:
+    kind: chart
+    pin: 2.3.4
+    finalizer: false
+  staying-chart:
+    kind: chart
+    pin: 2.3.4
+  parked-site:
+    kind: static-site
+    pin: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    chartVersion: 3.12.0
+    finalizer: false
+    artifact:
+      ref: registry.example.com/sites/parked

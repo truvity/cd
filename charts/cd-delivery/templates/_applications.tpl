@@ -27,14 +27,14 @@ that passes its own dict gets the same refusal of an unknown key from
 {{- end -}}
 {{- if eq $kind "static-site" -}}
 {{- /* A site is two Applications of one chart release, pinned by a digest. */ -}}
-{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s (kind static-site)" $name) "got" $p "allowed" (list "kind" "pin" "chartVersion" "repository" "artifact" "namespace" "values" "platformValues" "applicationName" "vendor" "customer" "component")) -}}
+{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s (kind static-site)" $name) "got" $p "allowed" (list "kind" "pin" "chartVersion" "repository" "artifact" "namespace" "values" "platformValues" "applicationName" "finalizer" "vendor" "customer" "component")) -}}
 {{- $docs = append $docs (include "cd-delivery.staticSiteProduct" (dict "plat" $plat "name" $name "p" $p)) -}}
 {{- else if eq $kind "chart" -}}
 {{- /* One chart, one Application: no rings, no platform facts handed down. */ -}}
-{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s (kind chart)" $name) "got" $p "allowed" (list "kind" "pin" "repository" "chart" "namespace" "values")) -}}
+{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s (kind chart)" $name) "got" $p "allowed" (list "kind" "pin" "repository" "chart" "namespace" "values" "finalizer")) -}}
 {{- $docs = append $docs (include "cd-delivery.chartProduct" (dict "plat" $plat "name" $name "p" $p)) -}}
 {{- else -}}
-{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s" $name) "got" $p "allowed" (list "kind" "pin" "interface" "repository" "chart" "hostname" "parentRef" "pathPrefix" "surfaces" "bucketSlug" "workloadIdentity" "natsIdentity" "mtls" "postgres" "e2e" "faro" "alerts" "dashboards" "identityProviders" "access" "infraAccess" "eventsAccount" "product" "values" "ignoreDifferences" "platformValues" "layers" "namespace" "applicationName" "releaseName" "vendor" "customer" "component")) -}}
+{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s" $name) "got" $p "allowed" (list "kind" "pin" "interface" "repository" "chart" "hostname" "parentRef" "pathPrefix" "surfaces" "bucketSlug" "workloadIdentity" "natsIdentity" "mtls" "postgres" "e2e" "faro" "alerts" "dashboards" "identityProviders" "access" "infraAccess" "eventsAccount" "product" "values" "ignoreDifferences" "platformValues" "layers" "namespace" "applicationName" "releaseName" "finalizer" "vendor" "customer" "component")) -}}
 {{- $docs = append $docs (include "cd-delivery.product" (dict "plat" $plat "name" $name "p" $p)) -}}
 {{- end -}}
 {{- end -}}
@@ -247,9 +247,16 @@ ring composed. Call with (dict "ctx" <product ctx> "ring" infra|app|e2e
 {{- end -}}
 {{- if not $meta.annotations -}}{{- $_ := unset $meta "annotations" -}}{{- end -}}
 {{- if $labels -}}{{- $_ := set $meta "labels" $labels -}}{{- end -}}
-{{- /* Removing an Application removes what it deployed, unless the platform
-       turns the finalizer off. */ -}}
-{{- if (hasKey $plat "finalizer" | ternary $plat.finalizer true) -}}{{- $_ := set $meta "finalizers" (list "resources-finalizer.argocd.argoproj.io") -}}{{- end -}}
+{{- /* Removing an Application removes what it deployed, unless the finalizer
+       is off: the product's own `finalizer` decides for every Application it
+       renders, else the platform's, else on. One call renders several
+       products, so turning it off for one (to move that product's
+       Applications to another release without the removal cascading to what
+       they deployed) leaves the others as they are. */ -}}
+{{- $finalizer := true -}}
+{{- if hasKey $plat "finalizer" -}}{{- $finalizer = $plat.finalizer -}}{{- end -}}
+{{- if hasKey $p "finalizer" -}}{{- $finalizer = $p.finalizer -}}{{- end -}}
+{{- if $finalizer -}}{{- $_ := set $meta "finalizers" (list "resources-finalizer.argocd.argoproj.io") -}}{{- end -}}
 {{- $sync := $plat.sync | default dict -}}
 {{- $prune := hasKey $sync "prune" | ternary $sync.prune true -}}
 {{- $self := hasKey $sync "selfHeal" | ternary $sync.selfHeal true -}}
