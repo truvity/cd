@@ -771,6 +771,23 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 					apps = apps[1:]
 				}
 				p["applications"] = apps
+				// Nor on a cluster the platform leaves out of
+				// pipeline.project.chartClusters: its Stages are rendered
+				// without the chart and watch the companions alone.
+				if on := parity.List(kargo["chartClusters"]); len(on) > 0 {
+					var chartless []any
+					byStage := map[string]any{}
+					for _, stage := range parity.List(pipeline["stageOrder"]) {
+						if !slices.Contains(on, stage) {
+							chartless = append(chartless, stage)
+							byStage[stage.(string)] = apps[1:]
+						}
+					}
+					if len(chartless) > 0 {
+						p["chartlessStages"] = chartless
+						p["applicationsByStage"] = byStage
+					}
+				}
 			} else if base := installName(values, ""); len(projectCustomers(project)) > 0 && base != project["name"] {
 				// The Stages watch the installs by the platform's name.
 				p["applications"] = []any{base}
