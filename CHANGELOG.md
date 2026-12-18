@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.60.0
 
 - **Added:** a chart installed on some clusters only. `cd-project`: the platform's sealed `pipeline.project.chartClusters` names the clusters of `project.clusters` where the project's chart (`project.source`) is installed; on the others each install is its companions alone: no Application of the chart, and a Stage that promotes the companions' pins alone, from the same Freight, watches their Applications alone and has no check of the chart. A pin or values of the chart on such a cluster is refused, as for a cluster the chart is not installed on. It needs `project.source` and `project.companions`, and is refused with `project.components` or for a cluster that is not in `project.clusters` (fixture `chart-clusters-unknown`). `cd-pipeline`: the project's `chartlessStages`, Stages of `stageOrder` whose every chain's Stage promotes the companions alone, as a project of companions alone does, and keeps the companions' checks; it needs `chart` and `companions`, and is refused with `components` or for a name not in `stageOrder` (fixtures `chartless-stages-unknown`, `chartless-stages-no-companions`). New cases `cd-project/chart-clusters` and `cd-pipeline/chartless-stages` (goldens). Unset, every existing render is byte-identical (no existing golden moves). The packaged `cd-pipeline` of `cd-project` is refreshed.
 
