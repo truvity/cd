@@ -1,0 +1,17 @@
+# expect: and the platform allows 0 (pipeline.project.maxChartCompanions, default 0)
+# A chart companion where the platform has set no limit.
+project:
+  name: shop
+  source: {chart: "oci://registry.example.com/charts/shop", semver: ">=1.0.0"}
+  companions:
+    search: {kind: chart, artifact: "oci://registry.example.com/charts/search", semver: ">=0.1.0"}
+  clusters: [dev]
+  pipeline: {stageOrder: [dev]}
+clusters: [dev]
+platform:
+  dev: {clusterName: dev, argocdNamespace: argocd, applicationPrefix: dev-, appProject: "{product}-{cluster}"}
+products:
+  dev: {interface: 15, hostname: shop.dev.example.com}
+pipeline:
+  git: {repoURL: "https://git.example.com/acme/gitops.git"}
+platformDigest: "3b5e597e6c139e657dab9bb8e48e3a45ddabcf21e9fcd808f8a4194741b4ecf5"

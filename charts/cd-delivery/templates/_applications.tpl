@@ -31,7 +31,7 @@ that passes its own dict gets the same refusal of an unknown key from
 {{- $docs = append $docs (include "cd-delivery.staticSiteProduct" (dict "plat" $plat "name" $name "p" $p)) -}}
 {{- else if eq $kind "chart" -}}
 {{- /* One chart, one Application: no rings, no platform facts handed down. */ -}}
-{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s (kind chart)" $name) "got" $p "allowed" (list "kind" "pin" "repository" "chart" "namespace" "values" "finalizer")) -}}
+{{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s (kind chart)" $name) "got" $p "allowed" (list "kind" "pin" "repository" "chart" "namespace" "values" "finalizer" "companionOf")) -}}
 {{- $docs = append $docs (include "cd-delivery.chartProduct" (dict "plat" $plat "name" $name "p" $p)) -}}
 {{- else -}}
 {{- include "cd-delivery.assertKeys" (dict "what" (printf "products.%s" $name) "got" $p "allowed" (list "kind" "pin" "interface" "repository" "chart" "hostname" "parentRef" "pathPrefix" "surfaces" "bucketSlug" "workloadIdentity" "natsIdentity" "mtls" "postgres" "e2e" "faro" "alerts" "dashboards" "identityProviders" "access" "infraAccess" "eventsAccount" "product" "values" "ignoreDifferences" "platformValues" "layers" "namespace" "applicationName" "releaseName" "finalizer" "vendor" "customer" "component")) -}}
@@ -118,7 +118,22 @@ nothing composed from the platform's facts. Call with
 {{- fail (printf "cd-delivery: products.%s (kind chart): kind chart takes values.app only, got values.%s" $.name $ring) -}}
 {{- end -}}
 {{- end -}}
-{{- $ctx := dict "plat" .plat "name" .name "p" $p "i" 0 -}}
+{{- $plat := .plat -}}
+{{- /* A chart companion of an install (cd-project, `companionOf`): it takes
+       that install's vendor, customer and component for the tokens of its
+       names, its Application name's middle, and its AppProject (`{product}`
+       of platform.appProject is the install's service, not its own). Not in
+       the values schema: only a named-template caller can pass it. */ -}}
+{{- with $p.companionOf -}}
+{{- $plat = deepCopy $plat -}}
+{{- with .vendor -}}{{- $_ := set $plat "vendor" . -}}{{- end -}}
+{{- with .customer -}}{{- $_ := set $plat "customer" . -}}{{- end -}}
+{{- with .applicationName -}}
+{{- $p = deepCopy $p -}}
+{{- $_ := set $p "applicationName" . -}}
+{{- end -}}
+{{- end -}}
+{{- $ctx := dict "plat" $plat "name" .name "p" $p "i" 0 -}}
 {{- include "cd-delivery.application" (dict "ctx" $ctx "ring" "app" "values" (dict)) -}}
 {{- end -}}
 
@@ -305,7 +320,7 @@ ring composed. Call with (dict "ctx" <product ctx> "ring" infra|app|e2e
 {{- if and (has $kind (list "chart" "static-site")) (not (hasPrefix "oci://" $repo)) -}}
 {{- $source = dict "repoURL" $repo "chart" (printf "%s%s" $chart $suffix) "targetRevision" $revision "helm" (dict "releaseName" $release "valuesObject" $values) -}}
 {{- end -}}
-{{- $spec := dict "project" (include "cd-delivery.fillInstallation" (dict "plat" $plat "what" "platform.appProject" "s" (include "cd-delivery.fill" (dict "s" (required "cd-delivery: platform.appProject is required" $plat.appProject) "product" $name "cluster" $cluster)))) "sources" (list $source) "destination" (dict "name" $cluster "namespace" ($p.namespace | default $name)) "syncPolicy" $syncPolicy -}}
+{{- $spec := dict "project" (include "cd-delivery.fillInstallation" (dict "plat" $plat "what" "platform.appProject" "s" (include "cd-delivery.fill" (dict "s" (required "cd-delivery: platform.appProject is required" $plat.appProject) "product" (dig "companionOf" "project" $name $p) "cluster" $cluster)))) "sources" (list $source) "destination" (dict "name" $cluster "namespace" ($p.namespace | default $name)) "syncPolicy" $syncPolicy -}}
 {{- /* Each history entry holds the sources' valuesObject inline: Argo CD's
        default of 10 entries can make an Application too large for etcd to
        accept a write. Three keep a rollback within reach. */ -}}

@@ -1,0 +1,147 @@
+# A product installed for two customers, with three companions of kind chart
+# the company declares itself: search, mailer and reports, each a chart of its
+# own from the directory of the product's chart, released with it in one
+# Freight and promoted through the same Stages. The platform allows three
+# (pipeline.project.maxChartCompanions) and registers nothing per companion:
+# each one is an Application named <cluster>-<customer>-shop-<companion>, in
+# its install's namespace (stage-initech's is the platform's, billing) and in
+# its install's AppProject ({product} is shop-<customer>, not the companion's
+# service). Each pin is a version, pins.<cluster>-<customer>-<companion>,
+# written with the chart's in one commit. The static bundle web stands beside
+# them and does not count. stage-initech is dormant.
+
+# Company files.
+project:
+  name: shop
+  source:
+    chart: oci://registry.example.com/charts/shop
+    infraChart: oci://registry.example.com/charts/shop-infra
+    semver: ">=1.0.0 <2.0.0"
+  companions:
+    mailer:
+      kind: chart
+      artifact: oci://registry.example.com/charts/mailer
+      semver: ">=0.1.0"
+    reports:
+      kind: chart
+      artifact: oci://registry.example.com/charts/reports
+      semver: ">=0.1.0"
+      subscribeAs: image
+    search:
+      kind: chart
+      artifact: oci://registry.example.com/charts/search
+      semver: ">=2.0.0"
+    web:
+      artifact: registry.example.com/static/shop/web
+      semver: ">=1.0.0"
+  customers:
+    - name: globex
+      chart: oci://registry.example.com/charts/shop-globex
+    - name: initech
+      companions:
+        search:
+          semver: ">=2.0.0 <3.0.0"
+  clusters: [dev, stage]
+  pipeline:
+    stageOrder: [dev, stage]
+pins:
+  dev-globex: "1.4.0"
+  dev-globex-mailer: "0.3.0"
+  dev-globex-reports: "v0.2.0"
+  dev-globex-search: "2.1.0"
+  dev-globex-web: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  dev-initech: "1.4.1"
+  dev-initech-search: "2.0.4"
+  stage-globex: "1.3.2"
+  stage-globex-search: "2.0.4"
+values:
+  dev-globex-search:
+    app:
+      replicas: 1
+
+# The platform's valuesObject.
+clusters:
+- dev
+- stage
+platform:
+  dev:
+    clusterName: dev
+    argocdNamespace: cd-acme-shop
+    applicationPrefix: dev-{customer}-
+    appProject: '{product}-{cluster}'
+    vendor: acme
+    applicationLabels:
+      acme.example.com/customer: '{customer}'
+    chartRegistry: oci://registry.example.com/charts
+    postgres:
+      instances: 1
+      storage: 2Gi
+    events:
+      url: nats://broker.dev.example.com:4222
+      storage: file
+      replicas: 1
+      maxAge: 24h
+      account: '{product}'
+  stage:
+    clusterName: stage
+    argocdNamespace: cd-acme-shop
+    applicationPrefix: stage-{customer}-
+    appProject: '{product}-{cluster}'
+    vendor: acme
+    applicationLabels:
+      acme.example.com/customer: '{customer}'
+    chartRegistry: oci://registry.example.com/charts
+    postgres:
+      instances: 1
+      storage: 2Gi
+    events:
+      url: nats://broker.stage.example.com:4222
+      storage: file
+      replicas: 1
+      maxAge: 24h
+      account: '{product}'
+products:
+  dev-globex:
+    interface: 15
+    hostname: globex.shop.dev.example.com
+  stage-globex:
+    interface: 15
+    hostname: globex.shop.stage.example.com
+  dev-initech:
+    interface: 15
+    hostname: initech.shop.dev.example.com
+  stage-initech:
+    interface: 15
+    hostname: initech.shop.stage.example.com
+    namespace: billing
+  dev-globex-web:
+    chartVersion: 3.12.0
+  stage-globex-web:
+    chartVersion: 3.12.0
+  dev-initech-web:
+    chartVersion: 3.12.0
+  stage-initech-web:
+    chartVersion: 3.12.0
+pipeline:
+  project:
+    name: cd-{vendor}-{project}
+    vendor: acme
+    customers:
+    - globex
+    - initech
+    maxChartCompanions: 3
+  argocd:
+    namespace: cd-acme-shop
+  git:
+    repoURL: https://git.example.com/acme/gitops.git
+  promotion:
+    pinFile: projects/{product}/{customer}/{stage}/pin.yaml
+    commitMessage: 'chore({product}): promote {version} to {stage} for {customer}'
+    prTitle: 'chore({product}): promote to {stage} for {customer}'
+  graph:
+    applicationName: '{stage}-{customer}-{app}'
+    promotedVersion: true
+    upstreams:
+      stage:
+      - dev
+platformDigest: "7c35f582cd9f9078df8c8584a430ba56e62e68ac0272ac99ef47289b292e9857"

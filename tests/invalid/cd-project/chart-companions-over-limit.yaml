@@ -1,0 +1,21 @@
+# expect: declares 4 of kind chart (mailer, reports, search, worker), and the platform allows 3
+# Four chart companions where the platform allows three.
+project:
+  name: shop
+  source: {chart: "oci://registry.example.com/charts/shop", semver: ">=1.0.0"}
+  companions:
+    mailer: {kind: chart, artifact: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0"}
+    reports: {kind: chart, artifact: "oci://registry.example.com/charts/reports", semver: ">=0.1.0"}
+    search: {kind: chart, artifact: "oci://registry.example.com/charts/search", semver: ">=0.1.0"}
+    worker: {kind: chart, artifact: "oci://registry.example.com/charts/worker", semver: ">=0.1.0"}
+  clusters: [dev]
+  pipeline: {stageOrder: [dev]}
+clusters: [dev]
+platform:
+  dev: {clusterName: dev, argocdNamespace: argocd, applicationPrefix: dev-, appProject: "{product}-{cluster}"}
+products:
+  dev: {interface: 15, hostname: shop.dev.example.com}
+pipeline:
+  project: {maxChartCompanions: 3}
+  git: {repoURL: "https://git.example.com/acme/gitops.git"}
+platformDigest: "5c04f2c24924bd4fbdca258336feea4189edca2e2eba7c49127f32d8238ac656"
