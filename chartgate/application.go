@@ -51,6 +51,15 @@ type (
 		IgnoreMissing bool           `yaml:"ignoreMissingValueFiles"`
 		Values        string         `yaml:"values"`
 		ValuesObject  map[string]any `yaml:"valuesObject,omitempty"`
+		// FileParameters set one value each to the content of a file, over
+		// every values layer (Helm's --set-file).
+		FileParameters []FileParameter `yaml:"fileParameters"`
+	}
+
+	// FileParameter is one entry of spec.sources[].helm.fileParameters.
+	FileParameter struct {
+		Name string `yaml:"name"`
+		Path string `yaml:"path"`
 	}
 
 	// ChartKind says how a chart is addressed.

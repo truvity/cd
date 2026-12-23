@@ -57,6 +57,32 @@ func (g *Gate) valueFiles(app Application, src Source, local bool, tgz string) (
 	return files, nil
 }
 
+// fileParameters gives the --set-file arguments of the source, in the listed
+// order. A path resolves as a value file's does; a missing file always fails, as
+// it does in Argo CD (ignoreMissingValueFiles covers value files alone).
+func (g *Gate) fileParameters(app Application, src Source, local bool, tgz string) ([]string, error) {
+	var args []string
+	for _, p := range src.Helm.FileParameters {
+		if p.Name == "" || p.Path == "" {
+			return nil, fmt.Errorf("file parameter %q: name and path are both required", p.Name)
+		}
+		path, err := g.valueFile(app, src, p.Path, local, tgz)
+		if err != nil {
+			return nil, fmt.Errorf("file parameter %s (%s): %w", p.Name, p.Path, err)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, fmt.Errorf("file parameter %s (%s): %w", p.Name, p.Path, err)
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("file parameter %s: %s is not a regular file", p.Name, p.Path)
+		}
+		// Helm splits the argument on commas; Argo CD escapes them the same way.
+		args = append(args, "--set-file", p.Name+"="+strings.ReplaceAll(path, ",", `\,`))
+	}
+	return args, nil
+}
+
 func (g *Gate) valueFile(app Application, src Source, file string, local bool, tgz string) (string, error) {
 	if strings.HasPrefix(file, "$") {
 		ref, rel, ok := strings.Cut(strings.TrimPrefix(file, "$"), "/")

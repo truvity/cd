@@ -496,7 +496,7 @@ the gate verifies checkout HEAD and reports the selected revisions.
 `$<ref>/...` resolves against that Application's matching named source and its
 mapping. Pure refs are file-only. Files are layered in listed order (including
 chart-shipped files), then `valuesObject` when present (including `{}`), otherwise
-inline `values`, preserving
+inline `values`, then `fileParameters` (one value each, from a file), preserving
 release name and destination namespace. Missing required files, unknown refs
 and missing mappings fail; `ignoreMissingValueFiles` only skips missing files.
 

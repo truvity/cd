@@ -98,6 +98,9 @@ Values are layered exactly in this order:
 2. `helm.valueFiles`, in the listed order, including chart-shipped files.
 3. `helm.valuesObject` when present, including `{}`; otherwise inline
    `helm.values`.
+4. `helm.fileParameters`, in the listed order: each sets one value to the
+   content of a file (Helm's `--set-file`). Its path resolves as a value file's
+   does, `$<ref>/path` included, and a missing file always fails.
 
 `valuesObject` replaces the entire inline `values` representation. Keys found
 only in the inline string do not survive when an object is supplied; listed
