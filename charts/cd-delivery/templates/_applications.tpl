@@ -122,8 +122,9 @@ nothing composed from the platform's facts. Call with
 {{- /* A chart companion of an install (cd-project, `companionOf`): it takes
        that install's vendor, customer and component for the tokens of its
        names, its Application name's middle, and its AppProject (`{product}`
-       of platform.appProject is the install's service, not its own). Not in
-       the values schema: only a named-template caller can pass it. */ -}}
+       of platform.appProject is the install's service, not its own). Its own
+       name (`companion`) is a label of the Application. Not in the values
+       schema: only a named-template caller can pass it. */ -}}
 {{- with $p.companionOf -}}
 {{- $plat = deepCopy $plat -}}
 {{- with .vendor -}}{{- $_ := set $plat "vendor" . -}}{{- end -}}
@@ -261,6 +262,11 @@ ring composed. Call with (dict "ctx" <product ctx> "ring" infra|app|e2e
 {{- if eq $ring "app" -}}{{- range $k, $v := (($plat.staticSite | default dict).siteAnnotations | default dict) -}}{{- $_ := set $meta.annotations $k $v -}}{{- end -}}{{- end -}}
 {{- end -}}
 {{- if not $meta.annotations -}}{{- $_ := unset $meta "annotations" -}}{{- end -}}
+{{- /* A chart companion's name, which its Application's name does not say. A
+       platform's own label of that key wins. */ -}}
+{{- with dig "companionOf" "companion" "" $p -}}
+{{- if not (hasKey $labels "app.kubernetes.io/component") -}}{{- $_ := set $labels "app.kubernetes.io/component" . -}}{{- end -}}
+{{- end -}}
 {{- if $labels -}}{{- $_ := set $meta "labels" $labels -}}{{- end -}}
 {{- /* Removing an Application removes what it deployed, unless the finalizer
        is off: the product's own `finalizer` decides for every Application it

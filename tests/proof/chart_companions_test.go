@@ -19,20 +19,12 @@ const chartCompanionsCase = "../cases/cd-project/chart-companions/values.yaml"
 // chart, their pins and their payloads. The platform's four keys, and so
 // platformDigest, are untouched.
 func withoutChartCompanions(values map[string]any) map[string]any {
-	project := parity.Map(values["project"])
-	companions := parity.Map(project["companions"])
+	companions := parity.Map(parity.Map(values["project"])["companions"])
 	for _, name := range slices.Collect(maps.Keys(companions)) {
 		if parity.Map(companions[name])["kind"] != "chart" {
 			continue
 		}
-		delete(companions, name)
-		for _, key := range []string{"pins", "values"} {
-			of := parity.Map(values[key])
-			maps.DeleteFunc(of, func(k string, _ any) bool { return strings.HasSuffix(k, "-"+name) })
-		}
-		for _, entry := range parity.List(project["customers"]) {
-			delete(parity.Map(parity.Map(entry)["companions"]), name)
-		}
+		dropCompanion(values, name)
 	}
 	return values
 }
@@ -97,8 +89,11 @@ func TestProjectChartCompanions(t *testing.T) {
 			continue
 		}
 		var app struct {
-			Metadata struct{ Name string }
-			Spec     struct {
+			Metadata struct {
+				Name   string
+				Labels map[string]string
+			}
+			Spec struct {
 				Project     string
 				Destination struct{ Namespace string }
 				Sources     []struct {
@@ -111,18 +106,83 @@ func TestProjectChartCompanions(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := app.Spec
-		added[app.Metadata.Name] = fmt.Sprintf("%s %s %s@%s", s.Project, s.Destination.Namespace, s.Sources[0].RepoURL, s.Sources[0].TargetRevision)
+		added[app.Metadata.Name] = fmt.Sprintf("%s: %s %s %s@%s", app.Metadata.Labels["app.kubernetes.io/component"], s.Project, s.Destination.Namespace, s.Sources[0].RepoURL, s.Sources[0].TargetRevision)
 	}
-	const charts = "oci://registry.example.com/charts/"
+	const charts = companionCharts
 	want := map[string]string{
-		"dev-globex-shop-mailer":   "shop-globex-dev shop-globex " + charts + "mailer@0.3.0",
-		"dev-globex-shop-reports":  "shop-globex-dev shop-globex " + charts + "reports@v0.2.0",
-		"dev-globex-shop-search":   "shop-globex-dev shop-globex " + charts + "search@2.1.0",
-		"dev-initech-shop-search":  "shop-initech-dev shop-initech " + charts + "search@2.0.4",
-		"stage-globex-shop-search": "shop-globex-stage shop-globex " + charts + "search@2.0.4",
+		"dev-globex-shop-companion-1":   "search: shop-globex-dev shop-globex " + charts + "search@2.1.0",
+		"dev-globex-shop-companion-2":   "mailer: shop-globex-dev shop-globex " + charts + "mailer@0.3.0",
+		"dev-globex-shop-companion-3":   "reports: shop-globex-dev shop-globex " + charts + "reports@v0.2.0",
+		"dev-initech-shop-companion-1":  "search: shop-initech-dev shop-initech " + charts + "search@2.0.4",
+		"stage-globex-shop-companion-1": "search: shop-globex-stage shop-globex " + charts + "search@2.0.4",
 	}
 	if !maps.Equal(added, want) {
 		t.Errorf("companion Applications:\n got %v\nwant %v", added, want)
+	}
+}
+
+// dropCompanion removes one companion with its pins and payloads.
+func dropCompanion(values map[string]any, name string) {
+	project := parity.Map(values["project"])
+	delete(parity.Map(project["companions"]), name)
+	for _, key := range []string{"pins", "values"} {
+		maps.DeleteFunc(parity.Map(values[key]), func(k string, _ any) bool { return strings.HasSuffix(k, "-"+name) })
+	}
+	for _, entry := range parity.List(project["customers"]) {
+		delete(parity.Map(parity.Map(entry)["companions"]), name)
+	}
+}
+
+// TestProjectChartCompanionSlotIsStable: a companion that comes, goes or takes
+// a freed slot moves no other one: every other Application is the same
+// document, and every other slot's argument the same value.
+func TestProjectChartCompanionSlotIsStable(t *testing.T) {
+	helm := parity.RequireHelm(t)
+	slots := map[string]int{"search": 1, "mailer": 2, "reports": 3}
+	render := func(values map[string]any) (docs map[string]string) {
+		return documents(t, parity.Template(t, helm, "project", "../../charts/cd-project", values))
+	}
+	all := render(companyValues(t, chartCompanionsCase))
+
+	for name, slot := range slots {
+		// The names of the replacement sort before and after every other.
+		for _, replacement := range []string{"", "aaa", "zzz"} {
+			t.Run(name+" for "+replacement, func(t *testing.T) {
+				values := companyValues(t, chartCompanionsCase)
+				dropCompanion(values, name)
+				if replacement != "" {
+					parity.Map(parity.Map(values["project"])["companions"])[replacement] = map[string]any{
+						"kind": "chart", "artifact": companionCharts + replacement, "semver": ">=0.1.0", "slot": slot,
+					}
+					parity.Map(values["pins"])["dev-globex-"+replacement] = "0.1.0"
+				}
+				got := render(values)
+
+				own := fmt.Sprintf("-shop-companion-%d", slot)
+				for key, doc := range all {
+					if strings.HasPrefix(key, "Application ") && !strings.HasSuffix(key, own) && got[key] != doc {
+						t.Errorf("%s moved", key)
+					}
+				}
+				for key := range got {
+					if _, ok := all[key]; !ok {
+						t.Errorf("%s is new", key)
+					}
+				}
+				for _, stage := range []string{"dev-globex", "stage-globex", "dev-initech", "stage-initech"} {
+					before, after := slotArgs(t, all, stage), slotArgs(t, got, stage)
+					for n := 1; n <= 3; n++ {
+						arg := fmt.Sprintf("companion-%d", n)
+						if n != slot && before[arg] != after[arg] {
+							t.Errorf("%s of %s: %q, was %q", arg, stage, after[arg], before[arg])
+						}
+					}
+					if value := after[fmt.Sprintf("companion-%d", slot)]; (value == "") != (replacement == "") {
+						t.Errorf("slot %d of %s: %q", slot, stage, value)
+					}
+				}
+			})
+		}
 	}
 }
 
@@ -138,14 +198,14 @@ func TestProjectChartCompanionNamespace(t *testing.T) {
 		t.Fatal(out)
 	}
 	for _, doc := range documents(t, []byte(out)) {
-		if strings.Contains(doc, "name: stage-initech-shop-mailer\n  namespace:") && strings.Contains(doc, "kind: Application") {
+		if strings.Contains(doc, "name: stage-initech-shop-companion-2\n  namespace:") && strings.Contains(doc, "kind: Application") {
 			if !strings.Contains(doc, "namespace: billing\n") {
 				t.Fatalf("not in the install's namespace:\n%s", doc)
 			}
 			return
 		}
 	}
-	t.Fatal("no Application stage-initech-shop-mailer")
+	t.Fatal("no Application stage-initech-shop-companion-2")
 }
 
 // TestProjectChartCompanionLimit: the limit is the platform's. A limit of 0,
@@ -178,7 +238,7 @@ func TestProjectChartCompanionLimit(t *testing.T) {
 
 	add := func(values map[string]any) {
 		parity.Map(parity.Map(values["project"])["companions"])["indexer"] = map[string]any{
-			"kind": "chart", "artifact": "oci://registry.example.com/charts/indexer", "semver": ">=0.1.0",
+			"kind": "chart", "artifact": "oci://registry.example.com/charts/indexer", "semver": ">=0.1.0", "slot": 3,
 		}
 	}
 	refused := func(t *testing.T, values map[string]any, message string) {
@@ -204,12 +264,15 @@ func TestProjectChartCompanionLimit(t *testing.T) {
 		delete(platformProject(values), "maxChartCompanions")
 		refused(t, values, "and the platform allows 0 (pipeline.project.maxChartCompanions, default 0)")
 	})
+	t.Run("a slot over the limit refused", func(t *testing.T) {
+		values := companyValues(t, chartCompanionsCase)
+		dropCompanion(values, "mailer")
+		platformProject(values)["maxChartCompanions"] = 2
+		refused(t, values, "project.companions.reports.slot: 3 is over the 2 the platform allows")
+	})
 	t.Run("the company cannot raise it", func(t *testing.T) {
 		values := companyValues(t, chartCompanionsCase)
-		delete(parity.Map(parity.Map(values["project"])["companions"]), "mailer")
-		for _, key := range []string{"pins", "values"} {
-			maps.DeleteFunc(parity.Map(values[key]), func(k string, _ any) bool { return strings.HasSuffix(k, "-mailer") })
-		}
+		dropCompanion(values, "reports")
 		platformProject(values)["maxChartCompanions"] = 2
 		if out, err := renderSealed(t, helm, values); err != nil {
 			t.Fatal(out)

@@ -539,7 +539,8 @@ Call with the chart's root context.
 {{- if ne $base $p.name -}}{{- $_ := set $project "applications" (list $base) -}}{{- end -}}
 {{- /* The companions move with the chart in one Freight: each one an image
        subscription pinned by digest, its pin `<chart's pin key>-<name>`, and
-       its Application (`<project>-<name>`) watched beside the project's. */ -}}
+       its Application (`<project>-<name>`, a chart companion's
+       `<project>-companion-<slot>`) watched beside the project's. */ -}}
 {{- with $p.companions -}}
   {{- $companions := dict -}}
   {{- $apps := list $base -}}
@@ -549,10 +550,13 @@ Call with the chart's root context.
            bundle by digest. */ -}}
     {{- $isChart := eq ($co.kind | default "static-site") "chart" -}}
     {{- $entry := dict "repoURL" (trimPrefix "oci://" $co.artifact) "semver" $co.semver "subscribeAs" "image" "pin" "digest" -}}
+    {{- $app := printf "%s-%s" $base $cn -}}
     {{- if $isChart -}}
       {{- /* `slot`: the platform renders the check's objects, so chart
-             companions share the check of three slots. */ -}}
-      {{- $entry = dict "repoURL" $co.artifact "semver" $co.semver "slot" true -}}
+             companions share the check of three slots, and each one's
+             Application is named after its slot. */ -}}
+      {{- $app = include "cd-project.slotApplication" (dict "base" $base "slot" $co.slot) -}}
+      {{- $entry = dict "repoURL" $co.artifact "semver" $co.semver "slot" (int $co.slot) "application" $app -}}
       {{- with $co.subscribeAs -}}{{- $_ := set $entry "subscribeAs" . -}}{{- end -}}
     {{- end -}}
     {{- with $co.allowTags -}}{{- $_ := set $entry "allowTags" . -}}{{- end -}}
@@ -569,7 +573,7 @@ Call with the chart's root context.
       {{- $_ := set $entry "sources" $from -}}
     {{- end -}}
     {{- $_ := set $companions $cn $entry -}}
-    {{- $apps = append $apps (printf "%s-%s" $base $cn) -}}
+    {{- $apps = append $apps $app -}}
   {{- end -}}
   {{- $_ := set $project "companions" $companions -}}
   {{- /* With companions alone there is no install of a chart to watch. */ -}}
@@ -939,7 +943,8 @@ The companions of kind `chart`, checked, as YAML for `fromYaml`: `names`.
 
 A company declares them in its own file, so what bounds them is checked here:
 the platform's sealed limit (pipeline.project.maxChartCompanions, 0 unset),
-their names, and their charts, which come from the directory the project's
+their slots (1 to that limit, each one's own, so that none moves when another
+comes or goes), their names, and their charts, which come from the directory the project's
 chart comes from (and, from a further source, that source's directory). The
 platform's AppProjects still decide which repositories may be installed at
 all. Call with (dict "values" .Values "installs" <cd-project.installs>).
@@ -954,6 +959,8 @@ all. Call with (dict "values" .Values "installs" <cd-project.installs>).
     {{- $names = append $names $cn -}}
   {{- else if hasKey $co "subscribeAs" -}}
     {{- fail (printf "cd-project: project.companions.%s.subscribeAs is for kind chart: a static bundle is always discovered as an image" $cn) -}}
+  {{- else if hasKey $co "slot" -}}
+    {{- fail (printf "cd-project: project.companions.%s.slot is for kind chart: a static bundle's Application and check are named after it" $cn) -}}
   {{- end -}}
 {{- end -}}
 {{- if $names -}}
@@ -964,8 +971,29 @@ all. Call with (dict "values" .Values "installs" <cd-project.installs>).
   {{- if not $p.source -}}
     {{- fail "cd-project: a companion of kind chart needs project.source: it is installed beside the chart, from the same chart directory" -}}
   {{- end -}}
-  {{- /* The names of the rings, which follow a project's name in its
-         Application names. */ -}}
+  {{- /* The slot names the companion's Application, which the platform
+         admits by name up to its limit. */ -}}
+  {{- $slotOf := dict -}}
+  {{- range $cn := $names -}}
+    {{- $slot := (index $p.companions $cn).slot | default 0 | int -}}
+    {{- if lt $slot 1 -}}
+      {{- fail (printf "cd-project: project.companions.%s.slot is required: a companion of kind chart takes a slot of its own, 1 to %d, and keeps it" $cn $max) -}}
+    {{- end -}}
+    {{- if gt $slot $max -}}
+      {{- fail (printf "cd-project: project.companions.%s.slot: %d is over the %d the platform allows (pipeline.project.maxChartCompanions)" $cn $slot $max) -}}
+    {{- end -}}
+    {{- if hasKey $slotOf (toString $slot) -}}
+      {{- fail (printf "cd-project: project.companions.%s.slot: %d is also project.companions.%s's" $cn $slot (index $slotOf (toString $slot))) -}}
+    {{- end -}}
+    {{- $_ := set $slotOf (toString $slot) $cn -}}
+  {{- end -}}
+  {{- range $cn := keys $p.companions | sortAlpha -}}
+    {{- if regexMatch "^companion-[0-9]+$" $cn -}}
+      {{- fail (printf "cd-project: project.companions.%s: the name of a chart companion's slot; take another" $cn) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- /* The names of the rings, which follow a service's name in its
+         release names, as a companion's does. */ -}}
   {{- $rings := list "app" "infra" "e2e" -}}
   {{- range $c := $p.clusters -}}
     {{- range $suffix := values (dig "applicationSuffixes" dict (index $v.platform $c | default dict)) -}}
@@ -994,7 +1022,7 @@ all. Call with (dict "values" .Values "installs" <cd-project.installs>).
   {{- range $cn := $names -}}
     {{- $co := index $p.companions $cn -}}
     {{- if has $cn $rings -}}
-      {{- fail (printf "cd-project: project.companions.%s: a chart companion may not take the name of a ring (%s): its Application would be named as the chart's own" $cn (join ", " (uniq $rings))) -}}
+      {{- fail (printf "cd-project: project.companions.%s: a chart companion may not take the name of a ring (%s): its release would be named as the chart's own" $cn (join ", " (uniq $rings))) -}}
     {{- end -}}
     {{- if has $cn $stages -}}
       {{- fail (printf "cd-project: project.companions.%s: a chart companion may not take the name of a cluster or a Stage" $cn) -}}
@@ -1036,6 +1064,16 @@ the chart it is beside. Call with (dict "what" <path> "chart" .. "beside" ..).
 {{- end -}}
 
 {{/*
+The middle of a chart companion's Application name, `<base>-companion-<slot>`:
+of its slot and never of its name, so that a platform can name the Application
+(its Role, its check) without knowing what the company calls the companion.
+Call with (dict "base" <the project's own middle> "slot" <1 to 3>).
+*/}}
+{{- define "cd-project.slotApplication" -}}
+{{- printf "%s-companion-%d" .base (int .slot) -}}
+{{- end -}}
+
+{{/*
 A chart companion's product facts on one install, as YAML for `fromYaml`: the
 kind `chart` (one Application, only the company's values.app), the chart of
 the source the install's Stage takes, and from the install's own facts the
@@ -1050,20 +1088,22 @@ AppProject are made of. Call with (dict "values" .Values "install" <install>).
 {{- $chart := $co.artifact -}}
 {{- with $i.stageSource -}}{{- with index ($co.sources | default dict) . -}}{{- $chart = .artifact -}}{{- end -}}{{- end -}}
 {{- $parts := splitList "/" $chart -}}
-{{- $of := dict "project" $i.namespace -}}
+{{- $of := dict "project" $i.namespace "companion" $i.companion -}}
 {{- with $product.vendor -}}{{- $_ := set $of "vendor" . -}}{{- end -}}
+{{- $base := $i.namespace -}}
 {{- with $i.customer -}}
   {{- $_ := set $of "customer" . -}}
-  {{- $_ := set $of "applicationName" (printf "%s-%s" (include "cd-project.installName" (dict "values" $v "customer" . "component" "")) $i.companion) -}}
+  {{- $base = include "cd-project.installName" (dict "values" $v "customer" . "component" "") -}}
 {{- end -}}
+{{- $_ := set $of "applicationName" (include "cd-project.slotApplication" (dict "base" $base "slot" $co.slot)) -}}
 {{- $facts := dict "kind" "chart" "repository" (join "/" (initial $parts)) "chart" (last $parts) "namespace" ($product.namespace | default $i.namespace) "companionOf" $of -}}
 {{- if hasKey $product "finalizer" -}}{{- $_ := set $facts "finalizer" $product.finalizer -}}{{- end -}}
 {{- toYaml $facts -}}
 {{- end -}}
 
 {{/*
-No two Applications of the render share a name: a chart companion's name is the
-company's, and a second Application of one name would take over the first.
+No two Applications of the render share a name: names of installs, companions
+and slots meet in them, and a second of one name would take over the first.
 Call with the rendered documents.
 */}}
 {{- define "cd-project.assertUniqueApplications" -}}

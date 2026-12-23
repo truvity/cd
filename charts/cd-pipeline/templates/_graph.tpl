@@ -321,6 +321,14 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- range $a := (index ($p.applicationsByStage | default dict) $st | default $p.applications | default (list $slug)) -}}
 {{- $apps = append $apps (include "cd-pipeline.fill" (dict "s" $appName "tokens" (merge (dict "stage" $st "app" $a) $ctok))) -}}
 {{- end -}}
+{{- /* The Application of each companion with a slot, by slot number. */ -}}
+{{- $slotApps := dict -}}
+{{- range $cn, $co := ($p.companions | default dict) -}}
+{{- if $co.slot -}}
+{{- $a := $co.application | default (printf "%s-companion-%d" $slug (int $co.slot)) -}}
+{{- $_ := set $slotApps (toString (int $co.slot)) (include "cd-pipeline.fill" (dict "s" $appName "tokens" (merge (dict "stage" $st "app" $a) $ctok))) -}}
+{{- end -}}
+{{- end -}}
 {{- $sname := $st -}}
 {{- if $c.name -}}{{- $sname = include "cd-pipeline.fill" (dict "s" $stageName "tokens" (merge (dict "stage" $st) $ntok)) -}}{{- end -}}
 {{- if $c.component -}}
@@ -328,6 +336,7 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- $_ := set $stageNames $sname true -}}
 {{- end -}}
 {{- $s := dict "name" $sname "applications" $apps -}}
+{{- if $slotApps -}}{{- $_ := set $s "companionApplications" $slotApps -}}{{- end -}}
 {{- if $c.name -}}{{- $_ := set $s "env" $st -}}{{- $_ := set $s "customer" $c.name -}}{{- end -}}
 {{- with $c.component -}}{{- $_ := set $s "component" . -}}{{- $_ := set $s "customerBase" $c.customerBase -}}{{- $_ := set $s "lanePath" $c.lanePath -}}{{- end -}}
 {{- if and (hasKey $upstream $st) (not $c.stages) -}}

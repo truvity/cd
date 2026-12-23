@@ -8,7 +8,9 @@
 //     firing alerts, the version's own end-to-end Job).
 //   - [PromotedVersion]: hold until every target Argo CD Application renders
 //     the promoted chart version, has been compared at it, and is Synced,
-//     Healthy and not mid-operation.
+//     Healthy and not mid-operation. [PromotedCompanions] asks it of the
+//     companions in a fixed number of slots, each on the one Application the
+//     platform names for the slot.
 //   - [E2EOperation]: ask the end-to-end Application what its last sync
 //     operation did, and hold until it ran the suite for the promoted version
 //     and the suite's Job succeeded.
