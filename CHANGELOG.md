@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.62.1
 
 - **Added (`chartgate`):** `helm.fileParameters` of a source. Each entry sets one value to the content of a file, over every values layer, as Argo CD does with `--set-file`; the path resolves as a value file's does (`$<ref>/path` included), and a missing file always fails. Until now the gate ignored the entries and rendered the chart without those values. No chart's render changes.
 
