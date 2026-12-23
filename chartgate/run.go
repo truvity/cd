@@ -120,12 +120,19 @@ func (g *Gate) renderLocal(ctx context.Context, app Application, src Source) ([]
 		return nil, err
 	}
 
+	params, err := g.fileParameters(app, src, true, "")
+	if err != nil {
+		return nil, err
+	}
+
 	args := []string{"template", app.Release(src), chart}
 	args = append(args, namespaceArgs(app)...)
 
 	for _, f := range files {
 		args = append(args, "-f", f)
 	}
+
+	args = append(args, params...)
 
 	return g.helm(ctx, args...)
 }
@@ -176,12 +183,21 @@ func (g *Gate) check(ctx context.Context, t target) (res Result, output []byte) 
 		return res, nil
 	}
 
+	params, err := g.fileParameters(t.app, t.source, false, tgz)
+	if err != nil {
+		res.Status, res.Detail = StatusFail, err.Error()
+
+		return res, nil
+	}
+
 	args := []string{"template", t.app.Release(t.source), tgz}
 	args = append(args, namespaceArgs(t.app)...)
 
 	for _, f := range files {
 		args = append(args, "-f", f)
 	}
+
+	args = append(args, params...)
 
 	output, err = g.helm(ctx, args...)
 	if err != nil {

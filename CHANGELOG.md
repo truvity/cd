@@ -5,6 +5,10 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
+## Unreleased
+
+- **Added (`chartgate`):** `helm.fileParameters` of a source. Each entry sets one value to the content of a file, over every values layer, as Argo CD does with `--set-file`; the path resolves as a value file's does (`$<ref>/path` included), and a missing file always fails. Until now the gate ignored the entries and rendered the chart without those values. No chart's render changes.
+
 ## v0.62.0
 
 - **Behaviour change (breaking, companions of kind chart and companion slots):** a slot has a number, and it names the Application. In v0.61.0 the check of the slots read only the Applications the platform had named, and the platform could not name a companion's, which carried a name the company chose: every filled slot failed. Only a project with a companion of kind chart (`pipeline.project.maxChartCompanions` above 0) or a `cd-pipeline` companion with `slot` is concerned; every other render is byte-identical.
