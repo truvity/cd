@@ -4,7 +4,7 @@ project:
   name: shop
   source: {chart: "oci://registry.example.com/charts/shop", semver: ">=1.0.0"}
   companions:
-    search: {kind: chart, artifact: "oci://registry.example.com/other/search", semver: ">=0.1.0"}
+    search: {kind: chart, artifact: "oci://registry.example.com/other/search", semver: ">=0.1.0", slot: 1}
   clusters: [dev]
   pipeline: {stageOrder: [dev]}
 clusters: [dev]

@@ -114,7 +114,8 @@ metadata:
   - resources-finalizer.argocd.argoproj.io
   labels:
     acme.example.com/customer: globex
-  name: dev-globex-shop-mailer
+    app.kubernetes.io/component: mailer
+  name: dev-globex-shop-companion-2
   namespace: cd-acme-shop
 spec:
   destination:
@@ -153,7 +154,8 @@ metadata:
   - resources-finalizer.argocd.argoproj.io
   labels:
     acme.example.com/customer: globex
-  name: dev-globex-shop-reports
+    app.kubernetes.io/component: reports
+  name: dev-globex-shop-companion-3
   namespace: cd-acme-shop
 spec:
   destination:
@@ -192,7 +194,8 @@ metadata:
   - resources-finalizer.argocd.argoproj.io
   labels:
     acme.example.com/customer: globex
-  name: dev-globex-shop-search
+    app.kubernetes.io/component: search
+  name: dev-globex-shop-companion-1
   namespace: cd-acme-shop
 spec:
   destination:
@@ -428,7 +431,8 @@ metadata:
   - resources-finalizer.argocd.argoproj.io
   labels:
     acme.example.com/customer: initech
-  name: dev-initech-shop-search
+    app.kubernetes.io/component: search
+  name: dev-initech-shop-companion-1
   namespace: cd-acme-shop
 spec:
   destination:
@@ -574,7 +578,8 @@ metadata:
   - resources-finalizer.argocd.argoproj.io
   labels:
     acme.example.com/customer: globex
-  name: stage-globex-shop-search
+    app.kubernetes.io/component: search
+  name: stage-globex-shop-companion-1
   namespace: cd-acme-shop
 spec:
   destination:
@@ -699,13 +704,13 @@ spec:
     - name: web-digest
       value: ${{ imageFrom("registry.example.com/static/shop/web").Digest }}
     - name: companion-1
-      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
+      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
         }}
     - name: companion-2
-      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
+      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
         }}
     - name: companion-3
-      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
+      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
         }}
 
 ---
@@ -730,19 +735,19 @@ spec:
             - health
             - sync
             - operation
-          - name: dev-globex-shop-mailer
+          - name: dev-globex-shop-companion-2
             namespace: cd-acme-shop
             waitFor:
             - health
             - sync
             - operation
-          - name: dev-globex-shop-reports
+          - name: dev-globex-shop-companion-3
             namespace: cd-acme-shop
             waitFor:
             - health
             - sync
             - operation
-          - name: dev-globex-shop-search
+          - name: dev-globex-shop-companion-1
             namespace: cd-acme-shop
             waitFor:
             - health
@@ -846,13 +851,13 @@ spec:
     - name: web-digest
       value: ${{ imageFrom("registry.example.com/static/shop/web").Digest }}
     - name: companion-1
-      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
+      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
         }}
     - name: companion-2
-      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
+      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
         }}
     - name: companion-3
-      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
+      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
         }}
 
 ---
@@ -933,13 +938,13 @@ spec:
     - name: web-digest
       value: ${{ imageFrom("registry.example.com/static/shop/web").Digest }}
     - name: companion-1
-      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
+      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
         }}
     - name: companion-2
-      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
+      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
         }}
     - name: companion-3
-      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
+      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
         }}
 
 ---
@@ -964,19 +969,19 @@ spec:
             - health
             - sync
             - operation
-          - name: dev-initech-shop-mailer
+          - name: dev-initech-shop-companion-2
             namespace: cd-acme-shop
             waitFor:
             - health
             - sync
             - operation
-          - name: dev-initech-shop-reports
+          - name: dev-initech-shop-companion-3
             namespace: cd-acme-shop
             waitFor:
             - health
             - sync
             - operation
-          - name: dev-initech-shop-search
+          - name: dev-initech-shop-companion-1
             namespace: cd-acme-shop
             waitFor:
             - health
@@ -1079,13 +1084,13 @@ spec:
     - name: web-digest
       value: ${{ imageFrom("registry.example.com/static/shop/web").Digest }}
     - name: companion-1
-      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
+      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
         }}
     - name: companion-2
-      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
+      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
         }}
     - name: companion-3
-      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
+      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
         }}
 
 

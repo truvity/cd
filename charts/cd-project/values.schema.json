@@ -533,6 +533,12 @@
                 ],
                 "description": "The kind of the companion's install: static-site (default), or chart (one Application of a chart of the company's own, within the platform's pipeline.project.maxChartCompanions)."
               },
+              "slot": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3,
+                "description": "Kind chart, required there: the companion's slot, 1 to pipeline.project.maxChartCompanions, no two companions the same. Its Application is <project>-companion-<slot> (<installName>-companion-<slot> for a customer's install), with the companion's name in the label app.kubernetes.io/component. Keep it: another slot is another Application, and the old one is removed with what it deployed."
+              },
               "sources": {
                 "type": "object",
                 "propertyNames": {
@@ -1915,7 +1921,7 @@
             "installName": {
               "type": "string",
               "minLength": 1,
-              "description": "The middle of the Application names of a customer's install, with project.customers: tokens {project} (project.name), {customer}, {component} (with project.components, where it is required) and {vendor} (where pipeline.project sets it); a companion's is <installName>-<companion>. Default {project}, the customer then in the platform's applicationPrefix. With {project}-{customer} and the prefix <cluster>-, the Applications are <cluster>-<project>-<customer>-<ring suffix>. The Stages watch the same names."
+              "description": "The middle of the Application names of a customer's install, with project.customers: tokens {project} (project.name), {customer}, {component} (with project.components, where it is required) and {vendor} (where pipeline.project sets it); a companion's is <installName>-<companion>, one of kind chart's <installName>-companion-<slot>. Default {project}, the customer then in the platform's applicationPrefix. With {project}-{customer} and the prefix <cluster>-, the Applications are <cluster>-<project>-<customer>-<ring suffix>. The Stages watch the same names."
             },
             "warehouse": {
               "type": "string",
@@ -1952,7 +1958,7 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 3,
-              "description": "How many companions of kind chart project.companions may declare, at most 3: the slots of their promoted-version check. Unset is 0: none. Static bundles (kind static-site) do not count."
+              "description": "How many companions of kind chart project.companions may declare, at most 3, and the highest slot one may take: the slots of their promoted-version check. Unset is 0: none. Static bundles (kind static-site) do not count."
             },
             "semver": {
               "type": "string",

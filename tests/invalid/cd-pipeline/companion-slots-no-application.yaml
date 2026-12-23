@@ -1,0 +1,16 @@
+# expect: projects.docs.stages.dev.companionApplications.1 is required: companion mailer has slot 1
+# A Stage given whole names the Application of each slot in use.
+promotedVersion:
+  objects: false
+git: {repoURL: "https://git.example.com/acme/gitops.git"}
+promotion: {pinFile: "versions/{stage}.yaml", pinKey: "versions.{stage}.{pinKey}"}
+projects:
+  - name: docs
+    pinKey: docs
+    chart: {repoURL: "oci://registry.example.com/charts/docs", semver: ">=1.0.0"}
+    companions:
+      mailer: {repoURL: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0", slot: 1}
+    stages:
+      - name: dev
+        applications: [dev-docs, dev-docs-companion-1]
+        verification: {promotedVersion: true}

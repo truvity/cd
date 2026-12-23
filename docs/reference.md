@@ -881,28 +881,40 @@ cd-project) the Stage names the companions' checks and the platform renders
 them, as it does the chart's.
 
 **Slots.** A platform that renders the checks itself cannot know a name a
-company chooses. A companion with `slot: true` (cd-project sets it on every
-companion of kind chart) has no check of its own: all of a Stage's slot
-companions share `<slug>-<stage>-promoted-companions`, one AnalysisTemplate
-with exactly the arguments `companion-1`, `companion-2` and `companion-3`.
-The Stage always passes all three, in the companions' name order:
-`<repository>@<version>` for a used slot, `""` for an unused one. A Stage of a
-project with no slot companion names no such check and renders as before.
+company chooses, but it knows three numbers. A companion with a `slot` (1, 2 or
+3; cd-project hands on the one the company gave each companion of kind chart)
+has no check of its own: all of a Stage's slot companions share
+`<slug>-<stage>-promoted-companions`, one AnalysisTemplate with exactly the
+arguments `companion-1`, `companion-2` and `companion-3`. The Stage always
+passes all three: `<repository>@<version>` for the companion with that slot,
+`""` for an unused one. Two companions may not share a slot, and none moves to
+another when one is added or removed. A Stage of a project with no slot
+companion names no such check and renders as before.
+
+Each slot is judged on **one Application, which the check's own environment
+names** and no argument can change. On derived Stages it is the companion's
+`application` through `graph.applicationName`, default
+`<slug>-companion-<slot>`; a Stage of `stages` gives it in
+`companionApplications.<slot>`. It must be one of the Stage's `applications`,
+or the render is refused.
 
 The AnalysisTemplate **must declare all three arguments with `value: ""`**.
 Kargo passes no value for an empty argument, so without the default the
 AnalysisRun fails with `unresolved argument`; an argument the template does not
 declare is dropped, and its companion would go unchecked. The chart renders it
-so. Its Job runs `/ko-app/promotion-gate promoted-companions` with `APPS` (the
-Stage's applications, space separated), `COMPANION_1` to `COMPANION_3`
-(`{{args.companion-1}}` to `{{args.companion-3}}`), `WAIT_SECONDS`,
+so. Its Job runs `/ko-app/promotion-gate promoted-companions` with
+`COMPANION_1` to `COMPANION_3` (`{{args.companion-1}}` to
+`{{args.companion-3}}`), `COMPANION_1_APP` to `COMPANION_3_APP` (each slot's
+Application, empty for a slot that is not given), `WAIT_SECONDS`,
 `POLL_SECONDS` and, outside `argocd`, `ARGOCD_NAMESPACE`, as the
-ServiceAccount `kargo-verify-<stage>` with the promoted-version check's Role.
-All six of `APPS`, the slots and the two durations must be set (a slot may be
-empty). An empty slot passes; a filled one passes when an Application of
-`APPS` renders that repository at that version, Synced and Healthy;
-`WAIT_SECONDS` is one wait for all slots together. Anything else in a slot,
-such as an empty version, is refused. The script check has no slots, so
+ServiceAccount `kargo-verify-<stage>` with the promoted-version check's Role,
+which must admit `get` on those Applications by name and need admit no more.
+All but `ARGOCD_NAMESPACE` must be set. An empty slot passes; a filled one
+passes when its Application renders that repository at that version, compared,
+Synced and Healthy; `WAIT_SECONDS` is one wait for all slots together. A
+missing Application, another repository or another version fails. Anything else
+in a slot, such as an empty version, and a filled slot without an Application
+are refused before anything is read. The script check has no slots, so
 rendering these objects needs `promotedVersion.gateImage`, of a release that
 has the `promoted-companions` check.
 
@@ -1406,6 +1418,7 @@ project:
   companions:
     search:
       kind: chart
+      slot: 1
       artifact: oci://registry.example.com/charts/search
       semver: ">=0.1.0"
 ```
@@ -1417,12 +1430,26 @@ only payload, in the install's namespace and AppProject (`{product}` of
 `platform.appProject` is the install's service). The platform registers no facts
 for it, and `products.<key>-<name>` is refused; an install the platform
 registered no facts for takes no pin of a companion either. Its pin is a
-version, `<pin key>-<name>`, written with the chart's in one commit, and its
-Application is `<project>-<name>`, or `<installName>-<name>` for a customer's
-install. `subscribeAs: image` is for a repository whose tags carry a `v`, and
+version, `<pin key>-<name>`, written with the chart's in one commit.
+`subscribeAs: image` is for a repository whose tags carry a `v`, and
 `sources.<source>.artifact` gives the same chart from a further source.
 
-Refused: more than the limit; a companion without `project.source`; an
+Its Application is named after its **slot**, `<project>-companion-<slot>`, or
+`<installName>-companion-<slot>` for a customer's install (between
+`platform.applicationPrefix` and the `app` suffix, as every name), and never
+after the companion, so the platform can name it in a Role and a check without
+knowing what the company calls it. The companion's name is in the label
+`app.kubernetes.io/component` (unless `platform.applicationLabels` sets that
+key) and in the Helm release, `<service>-<name>`. The company states the slot,
+1 to the platform's limit, and keeps it: adding, removing or renaming another
+companion moves nothing, but giving a live companion another slot makes a new
+Application and removes the old one with what it deployed. A slot left free may
+be taken by another companion, whose chart then replaces the former one's in
+that Application.
+
+Refused: more than the limit; no slot, a slot over the limit or one that
+another companion has; a slot on a static bundle, or a companion named
+`companion-<n>` beside a chart companion; a companion without `project.source`; an
 `artifact` that is not `oci://<directory of project.source.chart>/<chart>` (from
 a source, of that source's chart); a chart of the project itself, or its
 `-infra` or `-e2e` chart; a name that is a ring's (`app`, `infra`, `e2e`, or a

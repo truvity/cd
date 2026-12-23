@@ -1,4 +1,4 @@
-# expect: at most 3 companions with slot, got 4
+# expect: at '/projects/0/companions/worker/slot'
 # The slots' check has three slots.
 promotedVersion:
   objects: false
@@ -10,9 +10,9 @@ projects:
     pinKey: docs
     chart: {repoURL: "oci://registry.example.com/charts/docs", semver: ">=1.0.0"}
     companions:
-      mailer: {repoURL: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0", slot: true}
-      reports: {repoURL: "oci://registry.example.com/charts/reports", semver: ">=0.1.0", slot: true}
-      search: {repoURL: "oci://registry.example.com/charts/search", semver: ">=0.1.0", slot: true}
-      worker: {repoURL: "oci://registry.example.com/charts/worker", semver: ">=0.1.0", slot: true}
-    applications: [docs]
+      mailer: {repoURL: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0", slot: 1}
+      reports: {repoURL: "oci://registry.example.com/charts/reports", semver: ">=0.1.0", slot: 2}
+      search: {repoURL: "oci://registry.example.com/charts/search", semver: ">=0.1.0", slot: 3}
+      worker: {repoURL: "oci://registry.example.com/charts/worker", semver: ">=0.1.0", slot: 4}
+    applications: [docs, docs-companion-1, docs-companion-2, docs-companion-3, docs-companion-4]
     stageOrder: [dev]

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -750,9 +751,12 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 					// A chart companion is subscribed to and pinned as a
 					// chart is, by version.
 					repo := func(ref string) string { return strings.TrimPrefix(ref, "oci://") }
+					app := apps[0].(string) + "-" + cn
 					if co["kind"] == "chart" {
-						// `slot`: its check is one of the three slots'.
-						sub = map[string]any{"repoURL": co["artifact"], "semver": co["semver"], "slot": true}
+						// `slot`: its check is one of the three slots', and
+						// its Application is named after it.
+						app = fmt.Sprintf("%s-companion-%v", apps[0], co["slot"])
+						sub = map[string]any{"repoURL": co["artifact"], "semver": co["semver"], "slot": co["slot"], "application": app}
 						if as, ok := co["subscribeAs"]; ok {
 							sub["subscribeAs"] = as
 						}
@@ -777,7 +781,7 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 						sub["sources"] = from
 					}
 					subs[cn] = sub
-					apps = append(apps, apps[0].(string)+"-"+cn)
+					apps = append(apps, app)
 				}
 				p["companions"] = subs
 				// With companions alone no chart's install is watched.

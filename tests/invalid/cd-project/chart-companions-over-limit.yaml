@@ -4,10 +4,10 @@ project:
   name: shop
   source: {chart: "oci://registry.example.com/charts/shop", semver: ">=1.0.0"}
   companions:
-    mailer: {kind: chart, artifact: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0"}
-    reports: {kind: chart, artifact: "oci://registry.example.com/charts/reports", semver: ">=0.1.0"}
-    search: {kind: chart, artifact: "oci://registry.example.com/charts/search", semver: ">=0.1.0"}
-    worker: {kind: chart, artifact: "oci://registry.example.com/charts/worker", semver: ">=0.1.0"}
+    mailer: {kind: chart, artifact: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0", slot: 1}
+    reports: {kind: chart, artifact: "oci://registry.example.com/charts/reports", semver: ">=0.1.0", slot: 2}
+    search: {kind: chart, artifact: "oci://registry.example.com/charts/search", semver: ">=0.1.0", slot: 3}
+    worker: {kind: chart, artifact: "oci://registry.example.com/charts/worker", semver: ">=0.1.0", slot: 3}
   clusters: [dev]
   pipeline: {stageOrder: [dev]}
 clusters: [dev]
