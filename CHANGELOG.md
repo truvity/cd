@@ -5,7 +5,7 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
-## Unreleased
+## v0.62.0
 
 - **Behaviour change (breaking, companions of kind chart and companion slots):** a slot has a number, and it names the Application. In v0.61.0 the check of the slots read only the Applications the platform had named, and the platform could not name a companion's, which carried a name the company chose: every filled slot failed. Only a project with a companion of kind chart (`pipeline.project.maxChartCompanions` above 0) or a `cd-pipeline` companion with `slot` is concerned; every other render is byte-identical.
   - `cd-project`: `project.companions.<name>.slot`, 1 to `maxChartCompanions`, is **required** for kind chart, and refused twice or on a static bundle. The Application is `<project>-companion-<slot>` (`<installName>-companion-<slot>` for a customer's install) in place of `<project>-<name>`, so adding or removing one companion moves no other; the companion's name is in the label `app.kubernetes.io/component`. The release name, the pin and values keys, and every name of a static bundle stay. On a project that already runs a chart companion the Application is **renamed**: Argo CD removes the old one with what it deployed and creates the new one, so give the install `finalizer: false` first if that must not cascade.
