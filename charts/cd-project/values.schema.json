@@ -489,7 +489,7 @@
             "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
             "maxLength": 30
           },
-          "description": "Artifacts released beside the chart and promoted with it in one Freight, by name: today a static bundle served by the platform's static-site chart (kind static-site). Each Warehouse subscribes to the chart and to every companion, and each Stage writes the chart's pin and the companion's digest, <pin key>-<name>, in one commit. Beside each install (a cluster, or a customer's Stage) the companion is an install of its own keyed <key>-<name> in pins, values and products, the service <service>-<name> in the install's namespace; the platform's products.<key>-<name> give its chartVersion and platformValues.",
+          "description": "Artifacts released beside the chart and promoted with it in one Freight, by name. Kind static-site (default): a static bundle served by the platform's static-site chart, pinned by digest; the platform's products.<key>-<name> give its chartVersion and platformValues. Kind chart: a further chart of the company's own, from the directory of project.source.chart, pinned by version; it has no platform facts, takes its install's namespace and AppProject, and there may be at most pipeline.project.maxChartCompanions of them (default 0). Each Warehouse subscribes to the chart and to every companion, and each Stage writes the chart's pin and each companion's, <pin key>-<name>, in one commit. Beside each install (a cluster, or a customer's Stage) the companion is an install of its own keyed <key>-<name> in pins and values, the service <service>-<name> in the install's namespace.",
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
@@ -502,7 +502,15 @@
                 "type": "string",
                 "minLength": 1,
                 "pattern": "^(oci://)?[^:@]+$",
-                "description": "The artifact's repository, <registry>/<path>, without a tag or digest: what the Warehouse subscribes to and the static-site chart serves at the pinned digest."
+                "description": "The artifact's repository, <registry>/<path>, without a tag or digest: what the Warehouse subscribes to and the static-site chart serves at the pinned digest. Kind chart: oci://<the directory of project.source.chart>/<chart>."
+              },
+              "subscribeAs": {
+                "type": "string",
+                "enum": [
+                  "chart",
+                  "image"
+                ],
+                "description": "How the Warehouse discovers the chart. `chart` (default) is a chart subscription. `image` is an image subscription with SemVer selection and `strictSemvers: false`, for an OCI chart whose tags carry a `v` (Helm's tag listing drops them, so a chart subscription finds nothing). A leading `oci://` is dropped from `repoURL` for the subscription, the promotion steps write the discovered tag as it is (the `v` stays), and `name` and `versionPrefix` are refused."
               },
               "semver": {
                 "type": "string",
@@ -520,9 +528,10 @@
               "kind": {
                 "type": "string",
                 "enum": [
-                  "static-site"
+                  "static-site",
+                  "chart"
                 ],
-                "description": "The kind of the companion's install: static-site (default and only)."
+                "description": "The kind of the companion's install: static-site (default), or chart (one Application of a chart of the company's own, within the platform's pipeline.project.maxChartCompanions)."
               },
               "sources": {
                 "type": "object",
@@ -1938,6 +1947,11 @@
               "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
               "maxLength": 63,
               "description": "Whom this installation is for: the {customer} token, as vendor."
+            },
+            "maxChartCompanions": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many companions of kind chart project.companions may declare. Unset is 0: none. Static bundles (kind static-site) do not count."
             },
             "semver": {
               "type": "string",

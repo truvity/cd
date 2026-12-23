@@ -1,0 +1,18 @@
+# expect: project.companions.globex: a chart companion may not take the name of a customer
+project:
+  name: shop
+  source: {chart: "oci://registry.example.com/charts/shop", semver: ">=1.0.0"}
+  companions:
+    globex: {kind: chart, artifact: "oci://registry.example.com/charts/search", semver: ">=0.1.0"}
+  customers: [globex]
+  clusters: [dev]
+  pipeline: {stageOrder: [dev]}
+clusters: [dev]
+platform:
+  dev: {clusterName: dev, argocdNamespace: argocd, applicationPrefix: "dev-{customer}-", appProject: "{product}-{cluster}"}
+products:
+  dev-globex: {interface: 15, hostname: shop.dev.example.com}
+pipeline:
+  project: {customers: [globex], maxChartCompanions: 3}
+  git: {repoURL: "https://git.example.com/acme/gitops.git"}
+platformDigest: "1df4f91c5450b01cdcb4ed81f4978db1aef0a7ca9103f7c1853b3e40f1f52096"

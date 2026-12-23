@@ -1,0 +1,19 @@
+# expect: a chart companion has no product facts of its own
+# The platform registering facts for a chart companion: it takes its install's.
+project:
+  name: shop
+  source: {chart: "oci://registry.example.com/charts/shop", semver: ">=1.0.0"}
+  companions:
+    search: {kind: chart, artifact: "oci://registry.example.com/charts/search", semver: ">=0.1.0"}
+  clusters: [dev]
+  pipeline: {stageOrder: [dev]}
+clusters: [dev]
+platform:
+  dev: {clusterName: dev, argocdNamespace: argocd, applicationPrefix: dev-, appProject: "{product}-{cluster}"}
+products:
+  dev: {interface: 15, hostname: shop.dev.example.com}
+  dev-search: {interface: 15, hostname: search.dev.example.com}
+pipeline:
+  project: {maxChartCompanions: 3}
+  git: {repoURL: "https://git.example.com/acme/gitops.git"}
+platformDigest: "90687509bf2dba22baee89ed2bbe6b34c506aa98d3c73871d1a38f2c4cd35620"

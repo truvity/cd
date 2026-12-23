@@ -72,6 +72,7 @@ Call with the chart's root context.
 {{- $installs := (include "cd-project.installs" . | fromYaml).installs -}}
 {{- $keys := list -}}
 {{- range $i := $installs -}}{{- $keys = append $keys $i.key -}}{{- end -}}
+{{- $chartCompanions := (include "cd-project.chartCompanions" (dict "values" $v "installs" $installs) | fromYaml).names -}}
 {{- range $kind := list "pins" "values" -}}
   {{- range $c := keys (index $v $kind) | sortAlpha -}}
     {{- if not (has $c $keys) -}}
@@ -229,7 +230,20 @@ Call with the chart's root context.
     {{- if eq $i.cluster $c -}}
       {{- $services = append $services $i.service -}}
       {{- $_ := set $at $i.service $i.key -}}
-      {{- if hasKey $v.products $i.key -}}
+      {{- if and $i.companion (has $i.companion $chartCompanions) -}}
+        {{- /* A chart companion has no facts of its own: it takes its
+               install's. An install the platform registered no facts for
+               has none to give, and a pin for its companion is refused. */ -}}
+        {{- if hasKey $v.products $i.key -}}
+          {{- fail (printf "cd-project: products.%s: a chart companion has no product facts of its own; it takes its install's (products.%s)" $i.key $i.parent) -}}
+        {{- end -}}
+        {{- if hasKey $v.products $i.parent -}}
+          {{- $facts := include "cd-project.chartCompanionFacts" (dict "values" $v "install" $i) | fromYaml -}}
+          {{- $_ := set $products $i.service $facts -}}
+        {{- else if get $v.pins $i.key -}}
+          {{- fail (printf "cd-project: pins.%s: the platform registered no facts for its install (products.%s), so the companion has none to take" $i.key $i.parent) -}}
+        {{- end -}}
+      {{- else if hasKey $v.products $i.key -}}
         {{- /* A lane is a preview, and previews share the base namespace:
                only a stable install takes a release name of its own. */ -}}
         {{- if and $i.lane (hasKey (index $v.products $i.key) "releaseName") -}}
@@ -267,6 +281,7 @@ Call with the chart's root context.
 {{- end -}}
 {{- $out = print $out (include "cd-project.pipeline" .) "\n" -}}
 {{- include "cd-project.assertKinds" $out -}}
+{{- if $chartCompanions -}}{{- include "cd-project.assertUniqueApplications" $out -}}{{- end -}}
 {{- $out -}}
 {{- end -}}
 
@@ -530,14 +545,21 @@ Call with the chart's root context.
   {{- $apps := list $base -}}
   {{- range $cn := keys . | sortAlpha -}}
     {{- $co := index $p.companions $cn -}}
+    {{- /* A chart companion is pinned by version, as the chart is; a static
+           bundle by digest. */ -}}
+    {{- $isChart := eq ($co.kind | default "static-site") "chart" -}}
     {{- $entry := dict "repoURL" (trimPrefix "oci://" $co.artifact) "semver" $co.semver "subscribeAs" "image" "pin" "digest" -}}
+    {{- if $isChart -}}
+      {{- $entry = dict "repoURL" $co.artifact "semver" $co.semver -}}
+      {{- with $co.subscribeAs -}}{{- $_ := set $entry "subscribeAs" . -}}{{- end -}}
+    {{- end -}}
     {{- with $co.allowTags -}}{{- $_ := set $entry "allowTags" . -}}{{- end -}}
     {{- /* The companion from a further source: its own artifact (and range
            and tags), in that source's Warehouses. */ -}}
     {{- with $co.sources -}}
       {{- $from := dict -}}
       {{- range $sn, $cs := . -}}
-        {{- $one := dict "repoURL" (trimPrefix "oci://" $cs.artifact) -}}
+        {{- $one := dict "repoURL" (ternary $cs.artifact (trimPrefix "oci://" $cs.artifact) $isChart) -}}
         {{- with $cs.semver -}}{{- $_ := set $one "semver" . -}}{{- end -}}
         {{- with $cs.allowTags -}}{{- $_ := set $one "allowTags" . -}}{{- end -}}
         {{- $_ := set $from $sn $one -}}
@@ -855,7 +877,7 @@ Call with the chart's root context.
 {{- $parts := list -}}
 {{- range $i := $installs -}}
   {{- range $cn := keys ($p.companions | default dict) | sortAlpha -}}
-    {{- $part := dict "key" (printf "%s-%s" $i.key $cn) "cluster" $i.cluster "service" (printf "%s-%s" $i.service $cn) "companion" $cn "namespace" $i.service "stageSource" $i.stageSource -}}
+    {{- $part := dict "key" (printf "%s-%s" $i.key $cn) "parent" $i.key "cluster" $i.cluster "service" (printf "%s-%s" $i.service $cn) "companion" $cn "namespace" $i.service "stageSource" $i.stageSource -}}
     {{- with $i.customer -}}{{- $_ := set $part "customer" . -}}{{- end -}}
     {{- $parts = append $parts $part -}}
   {{- end -}}
@@ -908,6 +930,154 @@ As YAML for `fromYaml`. Call with (dict "key" .. "product" .. "companion" .. "na
 {{- $_ := set $facts "artifact" (dict "ref" (trimPrefix "oci://" $artifact)) -}}
 {{- if not (hasKey $facts "namespace") -}}{{- $_ := set $facts "namespace" .namespace -}}{{- end -}}
 {{- toYaml $facts -}}
+{{- end -}}
+
+{{/*
+The companions of kind `chart`, checked, as YAML for `fromYaml`: `names`.
+
+A company declares them in its own file, so what bounds them is checked here:
+the platform's sealed limit (pipeline.project.maxChartCompanions, 0 unset),
+their names, and their charts, which come from the directory the project's
+chart comes from (and, from a further source, that source's directory). The
+platform's AppProjects still decide which repositories may be installed at
+all. Call with (dict "values" .Values "installs" <cd-project.installs>).
+*/}}
+{{- define "cd-project.chartCompanions" -}}
+{{- $v := .values -}}
+{{- $p := $v.project -}}
+{{- $names := list -}}
+{{- range $cn := keys ($p.companions | default dict) | sortAlpha -}}
+  {{- $co := index $p.companions $cn -}}
+  {{- if eq ($co.kind | default "static-site") "chart" -}}
+    {{- $names = append $names $cn -}}
+  {{- else if hasKey $co "subscribeAs" -}}
+    {{- fail (printf "cd-project: project.companions.%s.subscribeAs is for kind chart: a static bundle is always discovered as an image" $cn) -}}
+  {{- end -}}
+{{- end -}}
+{{- if $names -}}
+  {{- $max := dig "project" "maxChartCompanions" 0 ($v.pipeline | default dict) | int -}}
+  {{- if gt (len $names) $max -}}
+    {{- fail (printf "cd-project: project.companions declares %d of kind chart (%s), and the platform allows %d (pipeline.project.maxChartCompanions, default 0)" (len $names) (join ", " $names) $max) -}}
+  {{- end -}}
+  {{- if not $p.source -}}
+    {{- fail "cd-project: a companion of kind chart needs project.source: it is installed beside the chart, from the same chart directory" -}}
+  {{- end -}}
+  {{- /* The names of the rings, which follow a project's name in its
+         Application names. */ -}}
+  {{- $rings := list "app" "infra" "e2e" -}}
+  {{- range $c := $p.clusters -}}
+    {{- range $suffix := values (dig "applicationSuffixes" dict (index $v.platform $c | default dict)) -}}
+      {{- $rings = append $rings (trimPrefix "-" (toString $suffix)) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $stages := concat $p.clusters $p.pipeline.stageOrder -}}
+  {{- range $i := .installs -}}{{- if not $i.companion -}}{{- $stages = append $stages $i.key -}}{{- end -}}{{- end -}}
+  {{- $customers := dig "project" "customers" list ($v.pipeline | default dict) -}}
+  {{- with dig "project" "customer" "" ($v.pipeline | default dict) -}}{{- $customers = append $customers . -}}{{- end -}}
+  {{- /* The charts the project installs: a companion is none of them, nor
+         another ring of one. */ -}}
+  {{- $charts := list $p.source.chart -}}
+  {{- range $sn, $sv := ($p.sources | default dict) -}}{{- with $sv.chart -}}{{- $charts = append $charts . -}}{{- end -}}{{- end -}}
+  {{- range $c := ($p.customers | default list) -}}
+    {{- if kindIs "map" $c -}}
+      {{- with $c.chart -}}{{- $charts = append $charts . -}}{{- end -}}
+      {{- range $sn, $sc := ($c.sources | default dict) -}}{{- $charts = append $charts $sc -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $own := dict -}}
+  {{- range $chart := $charts -}}
+    {{- $base := last (splitList "/" $chart) -}}
+    {{- range $n := list $base (printf "%s-infra" $base) (printf "%s-e2e" $base) -}}{{- $_ := set $own $n true -}}{{- end -}}
+  {{- end -}}
+  {{- range $cn := $names -}}
+    {{- $co := index $p.companions $cn -}}
+    {{- if has $cn $rings -}}
+      {{- fail (printf "cd-project: project.companions.%s: a chart companion may not take the name of a ring (%s): its Application would be named as the chart's own" $cn (join ", " (uniq $rings))) -}}
+    {{- end -}}
+    {{- if has $cn $stages -}}
+      {{- fail (printf "cd-project: project.companions.%s: a chart companion may not take the name of a cluster or a Stage" $cn) -}}
+    {{- end -}}
+    {{- if has $cn $customers -}}
+      {{- fail (printf "cd-project: project.companions.%s: a chart companion may not take the name of a customer" $cn) -}}
+    {{- end -}}
+    {{- range $i := $.installs -}}
+      {{- if and (eq ($i.companion | default "") $cn) (gt (len $i.service) 53) -}}
+        {{- fail (printf "cd-project: project.companions.%s: its release %s is over Helm's 53 characters; take a shorter name" $cn $i.service) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- include "cd-project.checkCompanionChart" (dict "what" (printf "project.companions.%s.artifact" $cn) "chart" $co.artifact "beside" $p.source.chart) -}}
+    {{- $name := last (splitList "/" $co.artifact) -}}
+    {{- if hasKey $own $name -}}
+      {{- fail (printf "cd-project: project.companions.%s.artifact: %s is a chart of the project itself (or its infra or e2e chart)" $cn $name) -}}
+    {{- end -}}
+    {{- range $sn := keys ($co.sources | default dict) | sortAlpha -}}
+      {{- $sc := (index $co.sources $sn).artifact -}}
+      {{- include "cd-project.checkCompanionChart" (dict "what" (printf "project.companions.%s.sources.%s.artifact" $cn $sn) "chart" $sc "beside" (index $p.sources $sn).chart) -}}
+      {{- if ne (last (splitList "/" $sc)) $name -}}
+        {{- fail (printf "cd-project: project.companions.%s.sources.%s.artifact must be the same chart as project.companions.%s.artifact (%s) from another repository, got %q" $cn $sn $cn $name $sc) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- toYaml (dict "names" $names) -}}
+{{- end -}}
+
+{{/*
+A chart companion's chart is `oci://<directory>/<name>` with the directory of
+the chart it is beside. Call with (dict "what" <path> "chart" .. "beside" ..).
+*/}}
+{{- define "cd-project.checkCompanionChart" -}}
+{{- $dir := join "/" (initial (splitList "/" .beside)) -}}
+{{- if not (and (hasPrefix (printf "%s/" $dir) .chart) (regexMatch "^[a-z0-9]([-._a-z0-9]*[a-z0-9])?$" (trimPrefix (printf "%s/" $dir) .chart))) -}}
+  {{- fail (printf "cd-project: %s must be a chart of the project's own chart directory, %s/<chart>, got %q" .what $dir .chart) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+A chart companion's product facts on one install, as YAML for `fromYaml`: the
+kind `chart` (one Application, only the company's values.app), the chart of
+the source the install's Stage takes, and from the install's own facts the
+namespace, the finalizer and, through `companionOf`, what its names and its
+AppProject are made of. Call with (dict "values" .Values "install" <install>).
+*/}}
+{{- define "cd-project.chartCompanionFacts" -}}
+{{- $v := .values -}}
+{{- $i := .install -}}
+{{- $co := index $v.project.companions $i.companion -}}
+{{- $product := index $v.products $i.parent -}}
+{{- $chart := $co.artifact -}}
+{{- with $i.stageSource -}}{{- with index ($co.sources | default dict) . -}}{{- $chart = .artifact -}}{{- end -}}{{- end -}}
+{{- $parts := splitList "/" $chart -}}
+{{- $of := dict "project" $i.namespace -}}
+{{- with $product.vendor -}}{{- $_ := set $of "vendor" . -}}{{- end -}}
+{{- with $i.customer -}}
+  {{- $_ := set $of "customer" . -}}
+  {{- $_ := set $of "applicationName" (printf "%s-%s" (include "cd-project.installName" (dict "values" $v "customer" . "component" "")) $i.companion) -}}
+{{- end -}}
+{{- $facts := dict "kind" "chart" "repository" (join "/" (initial $parts)) "chart" (last $parts) "namespace" ($product.namespace | default $i.namespace) "companionOf" $of -}}
+{{- if hasKey $product "finalizer" -}}{{- $_ := set $facts "finalizer" $product.finalizer -}}{{- end -}}
+{{- toYaml $facts -}}
+{{- end -}}
+
+{{/*
+No two Applications of the render share a name: a chart companion's name is the
+company's, and a second Application of one name would take over the first.
+Call with the rendered documents.
+*/}}
+{{- define "cd-project.assertUniqueApplications" -}}
+{{- $seen := dict -}}
+{{- range $doc := regexSplit "(?m)^---[ \t]*$" . -1 -}}
+  {{- $obj := fromYaml $doc -}}
+  {{- if $obj -}}
+    {{- if eq (toString $obj.kind) "Application" -}}
+      {{- $key := printf "%s/%s" $obj.metadata.namespace $obj.metadata.name -}}
+      {{- if hasKey $seen $key -}}
+        {{- fail (printf "cd-project: two installs render the Application %s: name the companion apart" $key) -}}
+      {{- end -}}
+      {{- $_ := set $seen $key true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{/*

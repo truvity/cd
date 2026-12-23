@@ -1371,6 +1371,45 @@ customer's own `semver` for the chart, a fix of an older line of either
 reaches that customer and no other, and it is written in the company's own
 repository (`tests/cases/cd-project/companions`).
 
+A companion of **kind chart** (`kind: chart`) is a further chart of the
+company's own, released with the project's chart and promoted through the same
+Stages, which the company adds from its own file:
+
+```yaml
+project:
+  companions:
+    search:
+      kind: chart
+      artifact: oci://registry.example.com/charts/search
+      semver: ">=0.1.0"
+```
+
+How many it may declare is the platform's: the sealed
+`pipeline.project.maxChartCompanions`, **0 unless set** (static bundles do not
+count). It is one Application per install, with `values.<key>-<name>.app` as its
+only payload, in the install's namespace and AppProject (`{product}` of
+`platform.appProject` is the install's service). The platform registers no facts
+for it, and `products.<key>-<name>` is refused; an install the platform
+registered no facts for takes no pin of a companion either. Its pin is a
+version, `<pin key>-<name>`, written with the chart's in one commit, and its
+Application is `<project>-<name>`, or `<installName>-<name>` for a customer's
+install. `subscribeAs: image` is for a repository whose tags carry a `v`, and
+`sources.<source>.artifact` gives the same chart from a further source.
+
+Refused: more than the limit; a companion without `project.source`; an
+`artifact` that is not `oci://<directory of project.source.chart>/<chart>` (from
+a source, of that source's chart); a chart of the project itself, or its
+`-infra` or `-e2e` chart; a name that is a ring's (`app`, `infra`, `e2e`, or a
+suffix of `platform.applicationSuffixes`), a cluster's, a Stage's or a
+customer's; and a release name over 53 characters. Which repositories may be
+installed at all stays with the platform's AppProjects, and what the chart's
+own objects may be with them too (`tests/cases/cd-project/chart-companions`).
+
+The Stages name a promoted-version check for each companion by its name
+([Companions](#companions)), so a platform that renders those checks must
+render one per companion it expects. A companion added to a live project is in
+new Freight only, and each Stage waits on its Application upstream.
+
 A project of companions alone: `project.source` may be absent when
 `project.companions` is set, for a release that is a static bundle whose api
 is not delivered here yet. Each install is then its companions alone, keyed

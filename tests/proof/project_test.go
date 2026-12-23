@@ -413,7 +413,10 @@ func TestProjectChildrenAreCompanyRenders(t *testing.T) {
 	helm := parity.RequireHelm(t)
 	for _, path := range projectCases(t) {
 		t.Run(filepath.Base(filepath.Dir(path)), func(t *testing.T) {
-			values := companyValues(t, path)
+			// cd-company renders no chart companion (it has no facts of its
+			// own): TestProjectChartCompanions holds those Applications, and
+			// this test the project without them.
+			values := withoutChartCompanions(companyValues(t, path))
 			want := map[string]string{}
 			project, handed := splitView(t, values)
 			for _, cluster := range project["clusters"].([]any) {
@@ -744,6 +747,16 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 				for _, cn := range slices.Sorted(maps.Keys(companions)) {
 					co := parity.Map(companions[cn])
 					sub := map[string]any{"repoURL": strings.TrimPrefix(co["artifact"].(string), "oci://"), "semver": co["semver"], "subscribeAs": "image", "pin": "digest"}
+					// A chart companion is subscribed to and pinned as a
+					// chart is, by version.
+					repo := func(ref string) string { return strings.TrimPrefix(ref, "oci://") }
+					if co["kind"] == "chart" {
+						sub = map[string]any{"repoURL": co["artifact"], "semver": co["semver"]}
+						if as, ok := co["subscribeAs"]; ok {
+							sub["subscribeAs"] = as
+						}
+						repo = func(ref string) string { return ref }
+					}
 					if tags, ok := co["allowTags"]; ok {
 						sub["allowTags"] = tags
 					}
@@ -751,7 +764,7 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 					if named := parity.Map(co["sources"]); len(named) > 0 {
 						from := map[string]any{}
 						for sn, sv := range named {
-							one := map[string]any{"repoURL": strings.TrimPrefix(parity.Map(sv)["artifact"].(string), "oci://")}
+							one := map[string]any{"repoURL": repo(parity.Map(sv)["artifact"].(string))}
 							if semver, ok := parity.Map(sv)["semver"]; ok {
 								one["semver"] = semver
 							}
