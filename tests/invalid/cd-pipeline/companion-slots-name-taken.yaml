@@ -10,7 +10,7 @@ projects:
     pinKey: docs
     chart: {repoURL: "oci://registry.example.com/charts/docs", semver: ">=1.0.0"}
     companions:
-      mailer: {repoURL: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0", slot: true}
+      mailer: {repoURL: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0", slot: 1}
       companions: {repoURL: "registry.example.com/static/docs", semver: ">=0.1.0", subscribeAs: image, pin: digest}
-    applications: [docs]
+    applications: [docs, docs-companion-1]
     stageOrder: [dev]

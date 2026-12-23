@@ -1,0 +1,18 @@
+# expect: project.companions.web.slot is for kind chart
+# A static bundle's Application and check are named after it, not after a slot.
+project:
+  name: shop
+  source: {chart: "oci://registry.example.com/charts/shop", semver: ">=1.0.0"}
+  companions:
+    web: {artifact: "registry.example.com/static/shop/web", semver: ">=0.1.0", slot: 1}
+  clusters: [dev]
+  pipeline: {stageOrder: [dev]}
+clusters: [dev]
+platform:
+  dev: {clusterName: dev, argocdNamespace: argocd, applicationPrefix: dev-, appProject: "{product}-{cluster}"}
+products:
+  dev: {interface: 15, hostname: shop.dev.example.com}
+pipeline:
+  project: {maxChartCompanions: 3}
+  git: {repoURL: "https://git.example.com/acme/gitops.git"}
+platformDigest: "5c04f2c24924bd4fbdca258336feea4189edca2e2eba7c49127f32d8238ac656"

@@ -1,10 +1,10 @@
 # expect: project.companions.infra: a chart companion may not take the name of a ring
-# A companion named infra would have the Application name of the chart's infra ring.
+# A companion named infra would have the release name of the chart's infra ring.
 project:
   name: shop
   source: {chart: "oci://registry.example.com/charts/shop", semver: ">=1.0.0"}
   companions:
-    infra: {kind: chart, artifact: "oci://registry.example.com/charts/search", semver: ">=0.1.0"}
+    infra: {kind: chart, artifact: "oci://registry.example.com/charts/search", semver: ">=0.1.0", slot: 1}
   clusters: [dev]
   pipeline: {stageOrder: [dev]}
 clusters: [dev]

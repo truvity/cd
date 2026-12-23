@@ -274,15 +274,21 @@ Call with (dict "root" . "p" <project> "s" <stage> "stages" <name -> stage> "slu
 {{- $ns := $v.argocd.namespace -}}
 {{- /* A companion with `slot` shares one check of three slots with the
        others (below), for a platform that renders the check's objects itself
-       and so cannot name one per companion. */ -}}
-{{- $slots := list -}}
+       and so cannot name one per companion. Slot number -> its argument. */ -}}
+{{- $slots := dict -}}
 {{- range $cn := keys ($p.companions | default dict) | sortAlpha -}}
 {{- $co := index $p.companions $cn -}}
 {{- $cm := include "cd-pipeline.chartMode" (dict "name" $name "chart" $co) | fromYaml -}}
 {{- if $co.slot -}}
 {{- if or $cm.digest $co.name -}}{{- fail (printf "cd-pipeline: projects.%s.companions.%s.slot takes a chart pinned by tag in its own repository: neither pin digest nor name" $name $cn) -}}{{- end -}}
 {{- $from := include "cd-pipeline.chartFrom" (dict "repoURL" $cm.repo "name" "" "vars" false "image" $cm.image) -}}
-{{- $slots = append $slots (printf "%s@%s${{ %s.%s }}" $cm.repo ($co.versionPrefix | default "") $from (ternary "Tag" "Version" $cm.image)) -}}
+{{- $n := toString (int $co.slot) -}}
+{{- /* The slot's Application is the platform's to name, and must be one the
+       Stage watches. */ -}}
+{{- $app := index ($s.companionApplications | default dict) $n -}}
+{{- if not $app -}}{{- fail (printf "cd-pipeline: projects.%s.stages.%s.companionApplications.%s is required: companion %s has slot %s" $name $s.name $n $cn $n) -}}{{- end -}}
+{{- if not (has $app ($s.applications | default list)) -}}{{- fail (printf "cd-pipeline: projects.%s.stages.%s: %s, the Application of companion %s in slot %s, is not one of the Stage's applications" $name $s.name $app $cn $n) -}}{{- end -}}
+{{- $_ := set $slots $n (printf "%s@%s${{ %s.%s }}" $cm.repo ($co.versionPrefix | default "") $from (ternary "Tag" "Version" $cm.image)) -}}
 {{- else -}}
 {{- $arg := printf "%s-%s" $cn (ternary "digest" "version" $cm.digest) -}}
 {{- $from := include "cd-pipeline.chartFrom" (dict "repoURL" $cm.repo "name" ($co.name | default "") "vars" false "image" $cm.image) -}}
@@ -311,23 +317,22 @@ Call with (dict "root" . "p" <project> "s" <stage> "stages" <name -> stage> "slu
 
 {{- /* The slots' check, `<slug>-<stage>-promoted-companions`: always the
        arguments companion-1 to companion-3, each `<repository>@<version>`
-       of a slot companion in name order, or empty. Kargo gives no value for
+       of the companion with that slot, or empty. Kargo gives no value for
        an empty argument, so the AnalysisTemplate must declare all three
-       with the default "". */ -}}
+       with the default "". Which Application a slot is judged on is the
+       template's (COMPANION_<n>_APP), never an argument. */ -}}
 {{- if $slots -}}
-{{- if gt (len $slots) 3 -}}{{- fail (printf "cd-pipeline: projects.%s.companions: at most 3 companions with slot, got %d" $name (len $slots)) -}}{{- end -}}
 {{- if and (hasKey $p.companions "companions") (not (index $p.companions "companions").slot) -}}{{- fail (printf "cd-pipeline: projects.%s.companions.companions: its check would take the name of the slots' check" $name) -}}{{- end -}}
 {{- $at := printf "%s-%s-promoted-companions" $slug $s.name -}}
 {{- $templates = append $templates $at -}}
 {{- $args := list -}}
-{{- $env := list (dict "name" "APPS" "value" (join " " $s.applications)) -}}
-{{- range $i := until 3 -}}
-{{- $arg := printf "companion-%d" (add1 $i) -}}
-{{- $value := "" -}}
-{{- if lt $i (len $slots) -}}{{- $value = index $slots $i -}}{{- end -}}
-{{- $verArgs = append $verArgs (dict "name" $arg "value" $value) -}}
+{{- $env := list -}}
+{{- range $n := list "1" "2" "3" -}}
+{{- $arg := printf "companion-%s" $n -}}
+{{- $verArgs = append $verArgs (dict "name" $arg "value" (index $slots $n | default "")) -}}
 {{- $args = append $args $arg -}}
-{{- $env = append $env (dict "name" (printf "COMPANION_%d" (add1 $i)) "value" (printf "{{args.%s}}" $arg)) -}}
+{{- $app := ternary (index ($s.companionApplications | default dict) $n) "" (hasKey $slots $n) -}}
+{{- $env = concat $env (list (dict "name" (printf "COMPANION_%s" $n) "value" (printf "{{args.%s}}" $arg)) (dict "name" (printf "COMPANION_%s_APP" $n) "value" $app)) -}}
 {{- end -}}
 {{- if ne (toString $pv.objects) "false" -}}
 {{- if not $pv.gateImage -}}{{- fail (printf "cd-pipeline: projects.%s.companions: slot needs promotedVersion.gateImage (the script check has no slots) or promotedVersion.objects false" $name) -}}{{- end -}}
@@ -460,13 +465,21 @@ As YAML for `fromYaml`. Call with (dict "name" <project> "chart" .. "where" <key
 {{/*
 A project's companions (`companions`), checked: each one's repository is
 neither the chart's nor another companion's (the promotion reads each
-artifact of the Freight by its repository), and no Stage spells its own
-promotionTemplate (it would not write the companions' pins). Call with the
-project map.
+artifact of the Freight by its repository), no two have one slot, and no Stage
+spells its own promotionTemplate (it would not write the companions' pins).
+Call with the project map.
 */}}
 {{- define "cd-pipeline.checkCompanions" -}}
 {{- $p := . -}}
 {{- if $p.companions -}}
+{{- $slotOf := dict -}}
+{{- range $cn := keys $p.companions | sortAlpha -}}
+{{- with (index $p.companions $cn).slot -}}
+{{- $n := toString (int .) -}}
+{{- if hasKey $slotOf $n -}}{{- fail (printf "cd-pipeline: projects.%s.companions.%s.slot: slot %s is also companions.%s's" $p.name $cn $n (index $slotOf $n)) -}}{{- end -}}
+{{- $_ := set $slotOf $n $cn -}}
+{{- end -}}
+{{- end -}}
 {{- $seen := dict (include "cd-pipeline.chartMode" (dict "name" $p.name "chart" ($p.chart | default dict)) | fromYaml).repo "chart" -}}
 {{- range $cn := keys $p.companions | sortAlpha -}}
 {{- $repo := (include "cd-pipeline.chartMode" (dict "name" $p.name "chart" (index $p.companions $cn)) | fromYaml).repo -}}

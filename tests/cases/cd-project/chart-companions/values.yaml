@@ -3,8 +3,10 @@
 # own from the directory of the product's chart, released with it in one
 # Freight and promoted through the same Stages. The platform allows three
 # (pipeline.project.maxChartCompanions) and registers nothing per companion:
-# each one is an Application named <cluster>-<customer>-shop-<companion>, in
-# its install's namespace (stage-initech's is the platform's, billing) and in
+# each one is an Application named <cluster>-<customer>-shop-companion-<slot>,
+# after the slot the company gave it (not in the companions' name order here),
+# with its own name in the label app.kubernetes.io/component, in its install's
+# namespace (stage-initech's is the platform's, billing) and in
 # its install's AppProject ({product} is shop-<customer>, not the companion's
 # service). Each pin is a version, pins.<cluster>-<customer>-<companion>,
 # written with the chart's in one commit. The static bundle web stands beside
@@ -20,15 +22,18 @@ project:
   companions:
     mailer:
       kind: chart
+      slot: 2
       artifact: oci://registry.example.com/charts/mailer
       semver: ">=0.1.0"
     reports:
       kind: chart
+      slot: 3
       artifact: oci://registry.example.com/charts/reports
       semver: ">=0.1.0"
       subscribeAs: image
     search:
       kind: chart
+      slot: 1
       artifact: oci://registry.example.com/charts/search
       semver: ">=2.0.0"
     web:
