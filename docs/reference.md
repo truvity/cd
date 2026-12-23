@@ -880,6 +880,32 @@ repository. Both runtimes take it, the script and the promotion-gate image
 cd-project) the Stage names the companions' checks and the platform renders
 them, as it does the chart's.
 
+**Slots.** A platform that renders the checks itself cannot know a name a
+company chooses. A companion with `slot: true` (cd-project sets it on every
+companion of kind chart) has no check of its own: all of a Stage's slot
+companions share `<slug>-<stage>-promoted-companions`, one AnalysisTemplate
+with exactly the arguments `companion-1`, `companion-2` and `companion-3`.
+The Stage always passes all three, in the companions' name order:
+`<repository>@<version>` for a used slot, `""` for an unused one. A Stage of a
+project with no slot companion names no such check and renders as before.
+
+The AnalysisTemplate **must declare all three arguments with `value: ""`**.
+Kargo passes no value for an empty argument, so without the default the
+AnalysisRun fails with `unresolved argument`; an argument the template does not
+declare is dropped, and its companion would go unchecked. The chart renders it
+so. Its Job runs `/ko-app/promotion-gate promoted-companions` with `APPS` (the
+Stage's applications, space separated), `COMPANION_1` to `COMPANION_3`
+(`{{args.companion-1}}` to `{{args.companion-3}}`), `WAIT_SECONDS`,
+`POLL_SECONDS` and, outside `argocd`, `ARGOCD_NAMESPACE`, as the
+ServiceAccount `kargo-verify-<stage>` with the promoted-version check's Role.
+All six of `APPS`, the slots and the two durations must be set (a slot may be
+empty). An empty slot passes; a filled one passes when an Application of
+`APPS` renders that repository at that version, Synced and Healthy;
+`WAIT_SECONDS` is one wait for all slots together. Anything else in a slot,
+such as an empty version, is refused. The script check has no slots, so
+rendering these objects needs `promotedVersion.gateImage`, of a release that
+has the `promoted-companions` check.
+
 ### Verification
 
 `verification.promotedVersion: true` adds a built-in check run after the
@@ -1405,10 +1431,16 @@ customer's; and a release name over 53 characters. Which repositories may be
 installed at all stays with the platform's AppProjects, and what the chart's
 own objects may be with them too (`tests/cases/cd-project/chart-companions`).
 
-The Stages name a promoted-version check for each companion by its name
-([Companions](#companions)), so a platform that renders those checks must
-render one per companion it expects. A companion added to a live project is in
-new Freight only, and each Stage waits on its Application upstream.
+The Stages name one promoted-version check for all chart companions,
+`<project>-<stage>-promoted-companions`, with three arguments
+([Companions](#companions), slots), so a platform that renders the checks
+renders it once and need not know a companion's name; this is also why
+`maxChartCompanions` is at most 3. A static bundle's check is named after it,
+as before. A companion added to a live project is in new Freight only, and each
+Stage waits on its Application upstream. Remove a companion together with its
+pins (`pins` and `values` keys) in one change, and do so before the limit is
+lowered to 0: pins left without their companion, or a companion over the limit,
+are refused.
 
 A project of companions alone: `project.source` may be absent when
 `project.companions` is set, for a release that is a static bundle whose api

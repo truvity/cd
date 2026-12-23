@@ -272,9 +272,18 @@ Call with (dict "root" . "p" <project> "s" <stage> "stages" <name -> stage> "slu
 {{- if $verif.promotedVersion -}}
 {{- $pv := $v.promotedVersion -}}
 {{- $ns := $v.argocd.namespace -}}
+{{- /* A companion with `slot` shares one check of three slots with the
+       others (below), for a platform that renders the check's objects itself
+       and so cannot name one per companion. */ -}}
+{{- $slots := list -}}
 {{- range $cn := keys ($p.companions | default dict) | sortAlpha -}}
 {{- $co := index $p.companions $cn -}}
 {{- $cm := include "cd-pipeline.chartMode" (dict "name" $name "chart" $co) | fromYaml -}}
+{{- if $co.slot -}}
+{{- if or $cm.digest $co.name -}}{{- fail (printf "cd-pipeline: projects.%s.companions.%s.slot takes a chart pinned by tag in its own repository: neither pin digest nor name" $name $cn) -}}{{- end -}}
+{{- $from := include "cd-pipeline.chartFrom" (dict "repoURL" $cm.repo "name" "" "vars" false "image" $cm.image) -}}
+{{- $slots = append $slots (printf "%s@%s${{ %s.%s }}" $cm.repo ($co.versionPrefix | default "") $from (ternary "Tag" "Version" $cm.image)) -}}
+{{- else -}}
 {{- $arg := printf "%s-%s" $cn (ternary "digest" "version" $cm.digest) -}}
 {{- $from := include "cd-pipeline.chartFrom" (dict "repoURL" $cm.repo "name" ($co.name | default "") "vars" false "image" $cm.image) -}}
 {{- $verArgs = append $verArgs (dict "name" $arg "value" (printf "${{ %s.%s }}" $from (ternary (ternary "Digest" "Tag" $cm.digest) "Version" $cm.image))) -}}
@@ -296,6 +305,35 @@ Call with (dict "root" . "p" <project> "s" <stage> "stages" <name -> stage> "slu
 {{- $vols := list (include "cd-pipeline.scriptVolume" (dict "configMap" $cmName) | fromYaml) (dict "name" "jq-tool" "image" (dict "reference" (required "cd-pipeline: promotedVersion.jqImage is required" $pv.jqImage) "pullPolicy" "IfNotPresent")) -}}
 {{- include "cd-pipeline.jobCheck" (dict "root" $r "name" $at "ns" $name "metric" "promoted-version" "args" (list $arg) "sa" $sa "image" (required "cd-pipeline: promotedVersion.image is required" $pv.image) "command" (list "/bin/sh" "/scripts/verify-promoted-version.sh") "env" $env "mounts" $mounts "volumes" $vols "deadline" (add (int $pv.waitSeconds) $v.jobs.headroomSeconds)) -}}
 {{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- /* The slots' check, `<slug>-<stage>-promoted-companions`: always the
+       arguments companion-1 to companion-3, each `<repository>@<version>`
+       of a slot companion in name order, or empty. Kargo gives no value for
+       an empty argument, so the AnalysisTemplate must declare all three
+       with the default "". */ -}}
+{{- if $slots -}}
+{{- if gt (len $slots) 3 -}}{{- fail (printf "cd-pipeline: projects.%s.companions: at most 3 companions with slot, got %d" $name (len $slots)) -}}{{- end -}}
+{{- if and (hasKey $p.companions "companions") (not (index $p.companions "companions").slot) -}}{{- fail (printf "cd-pipeline: projects.%s.companions.companions: its check would take the name of the slots' check" $name) -}}{{- end -}}
+{{- $at := printf "%s-%s-promoted-companions" $slug $s.name -}}
+{{- $templates = append $templates $at -}}
+{{- $args := list -}}
+{{- $env := list (dict "name" "APPS" "value" (join " " $s.applications)) -}}
+{{- range $i := until 3 -}}
+{{- $arg := printf "companion-%d" (add1 $i) -}}
+{{- $value := "" -}}
+{{- if lt $i (len $slots) -}}{{- $value = index $slots $i -}}{{- end -}}
+{{- $verArgs = append $verArgs (dict "name" $arg "value" $value) -}}
+{{- $args = append $args $arg -}}
+{{- $env = append $env (dict "name" (printf "COMPANION_%d" (add1 $i)) "value" (printf "{{args.%s}}" $arg)) -}}
+{{- end -}}
+{{- if ne (toString $pv.objects) "false" -}}
+{{- if not $pv.gateImage -}}{{- fail (printf "cd-pipeline: projects.%s.companions: slot needs promotedVersion.gateImage (the script check has no slots) or promotedVersion.objects false" $name) -}}{{- end -}}
+{{- $env = concat $env (list (dict "name" "WAIT_SECONDS" "value" (toString (int $pv.waitSeconds))) (dict "name" "POLL_SECONDS" "value" (toString (int $pv.pollSeconds)))) -}}
+{{- if ne $ns "argocd" -}}{{- $env = append $env (dict "name" "ARGOCD_NAMESPACE" "value" $ns) -}}{{- end -}}
+{{- include "cd-pipeline.jobCheck" (dict "root" $r "name" $at "ns" $name "metric" "promoted-companions" "args" $args "argDefault" "" "sa" (printf "kargo-verify-%s" $s.name) "image" $pv.gateImage "command" (list "/ko-app/promotion-gate" "promoted-companions") "env" $env "deadline" (add (int $pv.waitSeconds) $v.jobs.headroomSeconds)) -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

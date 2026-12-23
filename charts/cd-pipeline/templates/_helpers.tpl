@@ -89,7 +89,8 @@ ServiceAccount under the `restricted` Pod Security profile and decides by its
 exit code; the template is one measurement, run once, with no retry.
 Call with (dict "root" . "name" .. "ns" .. "metric" .. "args" <names> "sa" ..
 "image" .. "command" .. "env" .. "mounts" .. "volumes" .. "deadline" <seconds>
-"ttl" <seconds, or nil for the default>).
+"ttl" <seconds, or nil for the default>, and optionally "argDefault" <every
+argument's default value>).
 */}}
 {{- define "cd-pipeline.jobCheck" -}}
 {{- $r := .root -}}
@@ -103,7 +104,11 @@ Call with (dict "root" . "name" .. "ns" .. "metric" .. "args" <names> "sa" ..
 {{- $jobSpec := dict "backoffLimit" 0 "ttlSecondsAfterFinished" $ttl "activeDeadlineSeconds" .deadline "template" (dict "spec" $podSpec) -}}
 {{- $metric := dict "name" .metric "count" 1 "failureLimit" 0 "provider" (dict "job" (dict "spec" $jobSpec)) -}}
 {{- $args := list -}}
-{{- range $a := .args -}}{{- $args = append $args (dict "name" $a) -}}{{- end -}}
+{{- range $a := .args -}}
+{{- $arg := dict "name" $a -}}
+{{- if hasKey $ "argDefault" -}}{{- $_ := set $arg "value" $.argDefault -}}{{- end -}}
+{{- $args = append $args $arg -}}
+{{- end -}}
 {{- $at := dict "apiVersion" "argoproj.io/v1alpha1" "kind" "AnalysisTemplate" "metadata" (include "cd-pipeline.meta" (dict "root" $r "name" .name "ns" .ns "wave" $r.Values.waves.config) | fromYaml) "spec" (dict "args" $args "metrics" (list $metric)) -}}
 {{- include "cd-pipeline.doc" $at -}}
 {{- end -}}

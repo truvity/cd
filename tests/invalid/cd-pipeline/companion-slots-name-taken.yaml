@@ -1,0 +1,16 @@
+# expect: its check would take the name of the slots' check
+# A companion without a slot, named as the slots' check is.
+promotedVersion:
+  objects: false
+git: {repoURL: "https://git.example.com/acme/gitops.git"}
+promotion: {pinFile: "versions/{stage}.yaml", pinKey: "versions.{stage}.{pinKey}"}
+graph: {promotedVersion: true}
+projects:
+  - name: docs
+    pinKey: docs
+    chart: {repoURL: "oci://registry.example.com/charts/docs", semver: ">=1.0.0"}
+    companions:
+      mailer: {repoURL: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0", slot: true}
+      companions: {repoURL: "registry.example.com/static/docs", semver: ">=0.1.0", subscribeAs: image, pin: digest}
+    applications: [docs]
+    stageOrder: [dev]

@@ -751,7 +751,8 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 					// chart is, by version.
 					repo := func(ref string) string { return strings.TrimPrefix(ref, "oci://") }
 					if co["kind"] == "chart" {
-						sub = map[string]any{"repoURL": co["artifact"], "semver": co["semver"]}
+						// `slot`: its check is one of the three slots'.
+						sub = map[string]any{"repoURL": co["artifact"], "semver": co["semver"], "slot": true}
 						if as, ok := co["subscribeAs"]; ok {
 							sub["subscribeAs"] = as
 						}

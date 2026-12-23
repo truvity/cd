@@ -1,0 +1,18 @@
+# expect: at most 3 companions with slot, got 4
+# The slots' check has three slots.
+promotedVersion:
+  objects: false
+git: {repoURL: "https://git.example.com/acme/gitops.git"}
+promotion: {pinFile: "versions/{stage}.yaml", pinKey: "versions.{stage}.{pinKey}"}
+graph: {promotedVersion: true}
+projects:
+  - name: docs
+    pinKey: docs
+    chart: {repoURL: "oci://registry.example.com/charts/docs", semver: ">=1.0.0"}
+    companions:
+      mailer: {repoURL: "oci://registry.example.com/charts/mailer", semver: ">=0.1.0", slot: true}
+      reports: {repoURL: "oci://registry.example.com/charts/reports", semver: ">=0.1.0", slot: true}
+      search: {repoURL: "oci://registry.example.com/charts/search", semver: ">=0.1.0", slot: true}
+      worker: {repoURL: "oci://registry.example.com/charts/worker", semver: ">=0.1.0", slot: true}
+    applications: [docs]
+    stageOrder: [dev]

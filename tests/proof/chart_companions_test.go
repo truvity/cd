@@ -206,8 +206,15 @@ func TestProjectChartCompanionLimit(t *testing.T) {
 	})
 	t.Run("the company cannot raise it", func(t *testing.T) {
 		values := companyValues(t, chartCompanionsCase)
-		add(values)
-		platformProject(values)["maxChartCompanions"] = 4
+		delete(parity.Map(parity.Map(values["project"])["companions"]), "mailer")
+		for _, key := range []string{"pins", "values"} {
+			maps.DeleteFunc(parity.Map(values[key]), func(k string, _ any) bool { return strings.HasSuffix(k, "-mailer") })
+		}
+		platformProject(values)["maxChartCompanions"] = 2
+		if out, err := renderSealed(t, helm, values); err != nil {
+			t.Fatal(out)
+		}
+		platformProject(values)["maxChartCompanions"] = 3
 		// The digest stays the platform's: no re-sealing here.
 		out, err := renderAsIs(t, helm, values)
 		if err == nil || !strings.Contains(out, "do not match platformDigest") {

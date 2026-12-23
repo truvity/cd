@@ -887,6 +887,10 @@
                   "minLength": 1,
                   "description": "The key the companion's pin is written under, in the same pin file and commit as the chart's: a template with the tokens of `promotion.pinKey`. Default the chart's filled key with `-<companion>` after it (`pins.dev-web` beside `pins.dev`)."
                 },
+                "slot": {
+                  "type": "boolean",
+                  "description": "With `verification.promotedVersion`: judge this companion in the one check `<project>-<stage>-promoted-companions` instead of one of its own name. The Stage passes it the arguments `companion-1` to `companion-3`, one `<repository>@<version>` per slot companion in name order and empty for the rest, so at most three companions of a project may set it. The AnalysisTemplate must declare all three with the default `\"\"`; this chart renders it so, with `promotedVersion.gateImage` (the script check has no slots) or `promotedVersion.objects: false`. For a platform that renders the check's objects itself and cannot know a companion's name. Not with `pin: digest` or `name`."
+                },
                 "sources": {
                   "type": "object",
                   "propertyNames": {
