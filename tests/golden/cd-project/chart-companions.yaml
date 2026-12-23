@@ -690,22 +690,23 @@ spec:
   verification:
     analysisTemplates:
     - name: shop-dev-globex-promoted-version
-    - name: shop-dev-globex-promoted-mailer
-    - name: shop-dev-globex-promoted-reports
-    - name: shop-dev-globex-promoted-search
     - name: shop-dev-globex-promoted-web
+    - name: shop-dev-globex-promoted-companions
     args:
     - name: chart-version
       value: ${{ chartFrom("oci://registry.example.com/charts/shop-globex").Version
         }}
-    - name: mailer-version
-      value: ${{ chartFrom("oci://registry.example.com/charts/mailer").Version }}
-    - name: reports-version
-      value: ${{ imageFrom("registry.example.com/charts/reports").Tag }}
-    - name: search-version
-      value: ${{ chartFrom("oci://registry.example.com/charts/search").Version }}
     - name: web-digest
       value: ${{ imageFrom("registry.example.com/static/shop/web").Digest }}
+    - name: companion-1
+      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
+        }}
+    - name: companion-2
+      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
+        }}
+    - name: companion-3
+      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
+        }}
 
 ---
 # Source: cd-project/templates/project.yaml
@@ -836,22 +837,23 @@ spec:
   verification:
     analysisTemplates:
     - name: shop-stage-globex-promoted-version
-    - name: shop-stage-globex-promoted-mailer
-    - name: shop-stage-globex-promoted-reports
-    - name: shop-stage-globex-promoted-search
     - name: shop-stage-globex-promoted-web
+    - name: shop-stage-globex-promoted-companions
     args:
     - name: chart-version
       value: ${{ chartFrom("oci://registry.example.com/charts/shop-globex").Version
         }}
-    - name: mailer-version
-      value: ${{ chartFrom("oci://registry.example.com/charts/mailer").Version }}
-    - name: reports-version
-      value: ${{ imageFrom("registry.example.com/charts/reports").Tag }}
-    - name: search-version
-      value: ${{ chartFrom("oci://registry.example.com/charts/search").Version }}
     - name: web-digest
       value: ${{ imageFrom("registry.example.com/static/shop/web").Digest }}
+    - name: companion-1
+      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
+        }}
+    - name: companion-2
+      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
+        }}
+    - name: companion-3
+      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
+        }}
 
 ---
 # Source: cd-project/templates/project.yaml
@@ -923,21 +925,22 @@ spec:
   verification:
     analysisTemplates:
     - name: shop-dev-initech-promoted-version
-    - name: shop-dev-initech-promoted-mailer
-    - name: shop-dev-initech-promoted-reports
-    - name: shop-dev-initech-promoted-search
     - name: shop-dev-initech-promoted-web
+    - name: shop-dev-initech-promoted-companions
     args:
     - name: chart-version
       value: ${{ chartFrom("oci://registry.example.com/charts/shop").Version }}
-    - name: mailer-version
-      value: ${{ chartFrom("oci://registry.example.com/charts/mailer").Version }}
-    - name: reports-version
-      value: ${{ imageFrom("registry.example.com/charts/reports").Tag }}
-    - name: search-version
-      value: ${{ chartFrom("oci://registry.example.com/charts/search").Version }}
     - name: web-digest
       value: ${{ imageFrom("registry.example.com/static/shop/web").Digest }}
+    - name: companion-1
+      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
+        }}
+    - name: companion-2
+      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
+        }}
+    - name: companion-3
+      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
+        }}
 
 ---
 # Source: cd-project/templates/project.yaml
@@ -1068,21 +1071,22 @@ spec:
   verification:
     analysisTemplates:
     - name: shop-stage-initech-promoted-version
-    - name: shop-stage-initech-promoted-mailer
-    - name: shop-stage-initech-promoted-reports
-    - name: shop-stage-initech-promoted-search
     - name: shop-stage-initech-promoted-web
+    - name: shop-stage-initech-promoted-companions
     args:
     - name: chart-version
       value: ${{ chartFrom("oci://registry.example.com/charts/shop").Version }}
-    - name: mailer-version
-      value: ${{ chartFrom("oci://registry.example.com/charts/mailer").Version }}
-    - name: reports-version
-      value: ${{ imageFrom("registry.example.com/charts/reports").Tag }}
-    - name: search-version
-      value: ${{ chartFrom("oci://registry.example.com/charts/search").Version }}
     - name: web-digest
       value: ${{ imageFrom("registry.example.com/static/shop/web").Digest }}
+    - name: companion-1
+      value: oci://registry.example.com/charts/mailer@${{ chartFrom("oci://registry.example.com/charts/mailer").Version
+        }}
+    - name: companion-2
+      value: registry.example.com/charts/reports@${{ imageFrom("registry.example.com/charts/reports").Tag
+        }}
+    - name: companion-3
+      value: oci://registry.example.com/charts/search@${{ chartFrom("oci://registry.example.com/charts/search").Version
+        }}
 
 
 ---

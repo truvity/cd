@@ -1951,7 +1951,8 @@
             "maxChartCompanions": {
               "type": "integer",
               "minimum": 0,
-              "description": "How many companions of kind chart project.companions may declare. Unset is 0: none. Static bundles (kind static-site) do not count."
+              "maximum": 3,
+              "description": "How many companions of kind chart project.companions may declare, at most 3: the slots of their promoted-version check. Unset is 0: none. Static bundles (kind static-site) do not count."
             },
             "semver": {
               "type": "string",

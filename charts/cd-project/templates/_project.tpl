@@ -550,7 +550,9 @@ Call with the chart's root context.
     {{- $isChart := eq ($co.kind | default "static-site") "chart" -}}
     {{- $entry := dict "repoURL" (trimPrefix "oci://" $co.artifact) "semver" $co.semver "subscribeAs" "image" "pin" "digest" -}}
     {{- if $isChart -}}
-      {{- $entry = dict "repoURL" $co.artifact "semver" $co.semver -}}
+      {{- /* `slot`: the platform renders the check's objects, so chart
+             companions share the check of three slots. */ -}}
+      {{- $entry = dict "repoURL" $co.artifact "semver" $co.semver "slot" true -}}
       {{- with $co.subscribeAs -}}{{- $_ := set $entry "subscribeAs" . -}}{{- end -}}
     {{- end -}}
     {{- with $co.allowTags -}}{{- $_ := set $entry "allowTags" . -}}{{- end -}}
