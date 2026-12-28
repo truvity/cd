@@ -164,8 +164,8 @@ they were.
 ## deploy/pulumi/registryread
 
 A Pulumi package: the cross-account registry read identity of a delivery tool
-on EKS. `registryread.New` registers, through truvity/k8s's `podidentity`
-component, an IAM role and its managed policy (`PolicyDocument`: the ECR
+on Kubernetes (EKS Pod Identity by default). `registryread.New` registers,
+through truvity/k8s's `podidentity` component, an IAM role and its managed policy (`PolicyDocument`: the ECR
 authorization token anywhere, and the pull actions, plus list and describe for
 a tool that discovers versions, on every repository of one registry account)
 bound to the tool's ServiceAccount by an EKS Pod Identity association. The
@@ -178,6 +178,17 @@ that already runs such an identity keeps its URNs and adopts the live objects
 with `WithNames`, `WithImports`, `WithIgnoreAssociationTags` and
 `WithResourceOptions`. ARNs are built from
 `Args.Partition` (default `aws`).
+
+A cluster outside EKS uses web identity: `Args.Mode =
+podidentity.ModeIRSA` with `Args.Issuer`, the cluster's service account issuer
+URL (https, no trailing slash). The role then trusts the IAM OIDC provider of
+that issuer (`Args.ProviderARN`, or derived from the partition, `AccountID` and
+`Issuer`) for the reader's ServiceAccount only, and no association is
+registered. The package registers neither the OIDC provider nor the
+ServiceAccount: annotate it with `eks.amazonaws.com/role-arn` and the role's
+ARN, and run the pod identity webhook that reads the annotation. `ClusterName`,
+`Region`, `WithIgnoreAssociationTags` and association imports are refused in
+this mode, and `Issuer` and `ProviderARN` without it.
 
 One registry is `RegistryAccountID` and `RegistryRegion`; several are
 `Args.Registries`, each `{AccountID, Region, Repositories}` (no repositories:

@@ -1,8 +1,9 @@
 // Package registryread is the cross-account registry read identity of a
-// delivery tool on EKS: an IAM role whose managed policy may fetch an ECR
+// delivery tool on Kubernetes: an IAM role whose managed policy may fetch an ECR
 // authorization token and pull (and, for a tool that discovers versions, list
 // and describe) every repository of one or several registry accounts, bound to the tool's
-// ServiceAccount by an EKS Pod Identity association.
+// ServiceAccount by an EKS Pod Identity association (the default) or, for a
+// cluster outside EKS, by web identity ([Args.Mode]).
 //
 // Two tools of this repository's pipeline read charts that way: Argo CD, whose
 // repository credentials argocd-ecr-updater refreshes with a registry token
@@ -61,10 +62,22 @@ type (
 		// Provider is the AWS provider of the cluster's account.
 		Provider pulumi.ProviderResource
 		// ClusterName, Region and AccountID name the EKS cluster the
-		// association is made in.
+		// association is made in. In [podidentity.ModeIRSA] ClusterName and
+		// Region are refused, and AccountID is the account of the role and,
+		// unless ProviderARN is given, of the cluster's OIDC provider.
 		ClusterName string
 		Region      string
 		AccountID   string
+		// Mode is how the pod proves the role: empty for EKS Pod Identity, or
+		// [podidentity.ModeIRSA] for web identity, which registers no
+		// association: annotate the reader's ServiceAccount with
+		// [podidentity.RoleARNAnnotation] and the role's ARN.
+		Mode podidentity.Mode
+		// Issuer is the cluster's service account issuer URL, and ProviderARN
+		// the ARN of the IAM OIDC provider for it (empty: derived from
+		// Partition, AccountID and Issuer). Web identity only.
+		Issuer      string
+		ProviderARN string
 		// Partition is the AWS partition of every ARN built here; default "aws".
 		Partition string
 		// PermissionsBoundary is the role's permissions boundary ARN, if any.
@@ -282,16 +295,17 @@ func New(ctx *pulumi.Context, name string, args Args, opts ...Option) (*podident
 		return nil, fmt.Errorf("registryread %s: %w", name, err)
 	}
 
-	return podidentity.New(ctx, name, &podidentity.Args{
+	id := &podidentity.Args{
 		Provider:            args.Provider,
-		ClusterName:         pulumi.String(args.ClusterName),
+		Mode:                args.Mode,
+		Issuer:              args.Issuer,
+		ProviderARN:         args.ProviderARN,
 		Region:              args.Region,
 		Namespace:           args.Reader.Namespace,
 		ServiceAccounts:     []string{args.Reader.ServiceAccount},
 		RoleName:            args.RoleName,
 		PermissionsBoundary: args.PermissionsBoundary,
 		AccountID:           args.AccountID,
-		ClusterARN:          fmt.Sprintf("arn:%s:eks:%s:%s:cluster/%s", partition, args.Region, args.AccountID, args.ClusterName),
 		ManagedPolicy: &podidentity.ManagedPolicy{
 			Name:        args.RoleName,
 			Description: args.Description,
@@ -300,5 +314,20 @@ func New(ctx *pulumi.Context, name string, args Args, opts ...Option) (*podident
 		IgnoreAssociationTags: s.ignoreTags,
 		Imports:               s.imports,
 		Names:                 s.names,
-	}, s.opts...)
+	}
+
+	// The component refuses a field its mode does not read, so each is set
+	// only where it belongs; a ClusterName given with web identity is passed
+	// on to be refused.
+	if args.Mode == podidentity.ModeIRSA {
+		id.Partition = args.Partition
+		if args.ClusterName != "" {
+			id.ClusterName = pulumi.String(args.ClusterName)
+		}
+	} else {
+		id.ClusterName = pulumi.String(args.ClusterName)
+		id.ClusterARN = fmt.Sprintf("arn:%s:eks:%s:%s:cluster/%s", partition, args.Region, args.AccountID, args.ClusterName)
+	}
+
+	return podidentity.New(ctx, name, id, s.opts...)
 }
