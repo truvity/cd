@@ -1,0 +1,69 @@
+[
+  {
+    "Type": "aws:eks/podIdentityAssociation:PodIdentityAssociation",
+    "Name": "east-argocd-pia-argocd-ecr-updater",
+    "Parent": "urn:pulumi:stack::project::truvity:k8s/aws:PodIdentity::east-argocd",
+    "Inputs": {
+      "clusterName": "east",
+      "namespace": "argocd",
+      "region": "region-1",
+      "roleArn": "",
+      "serviceAccount": "argocd-ecr-updater"
+    },
+    "Aliases": 0,
+    "Protect": false,
+    "IgnoreChanges": null,
+    "ImportID": ""
+  },
+  {
+    "Type": "aws:iam/policy:Policy",
+    "Name": "east-argocd-policy",
+    "Parent": "urn:pulumi:stack::project::truvity:k8s/aws:PodIdentity::east-argocd",
+    "Inputs": {
+      "description": "Argo CD reads the chart registry",
+      "name": "east-argocd-registry",
+      "policy": "{\"Statement\":[{\"Action\":\"ecr:GetAuthorizationToken\",\"Effect\":\"Allow\",\"Resource\":\"*\",\"Sid\":\"ECRAuthToken\"},{\"Action\":[\"ecr:BatchGetImage\",\"ecr:GetDownloadUrlForLayer\",\"ecr:BatchCheckLayerAvailability\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:ecr:region-2:4242:repository/*\",\"Sid\":\"ECRCrossAccountPull\"}],\"Version\":\"2012-10-17\"}"
+    },
+    "Aliases": 0,
+    "Protect": false,
+    "IgnoreChanges": null,
+    "ImportID": ""
+  },
+  {
+    "Type": "aws:iam/role:Role",
+    "Name": "east-argocd-role",
+    "Parent": "urn:pulumi:stack::project::truvity:k8s/aws:PodIdentity::east-argocd",
+    "Inputs": {
+      "assumeRolePolicy": "{\"Statement\":[{\"Action\":[\"sts:AssumeRole\",\"sts:TagSession\"],\"Condition\":{\"ArnEquals\":{\"aws:SourceArn\":\"arn:aws:eks:region-1:4343:cluster/east\"},\"StringEquals\":{\"aws:RequestTag/kubernetes-namespace\":\"argocd\",\"aws:RequestTag/kubernetes-service-account\":\"argocd-ecr-updater\",\"aws:SourceAccount\":\"4343\"}},\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"pods.eks.amazonaws.com\"}}],\"Version\":\"2012-10-17\"}",
+      "name": "east-argocd-registry",
+      "permissionsBoundary": "boundary"
+    },
+    "Aliases": 0,
+    "Protect": false,
+    "IgnoreChanges": null,
+    "ImportID": ""
+  },
+  {
+    "Type": "aws:iam/rolePolicyAttachment:RolePolicyAttachment",
+    "Name": "east-argocd-attachment",
+    "Parent": "urn:pulumi:stack::project::truvity:k8s/aws:PodIdentity::east-argocd",
+    "Inputs": {
+      "policyArn": "",
+      "role": "east-argocd-registry"
+    },
+    "Aliases": 0,
+    "Protect": false,
+    "IgnoreChanges": null,
+    "ImportID": ""
+  },
+  {
+    "Type": "truvity:k8s/aws:PodIdentity",
+    "Name": "east-argocd",
+    "Parent": "urn:pulumi:stack::project::pulumi:pulumi:Stack::project-stack",
+    "Inputs": {},
+    "Aliases": 0,
+    "Protect": false,
+    "IgnoreChanges": null,
+    "ImportID": ""
+  }
+]

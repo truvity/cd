@@ -32,7 +32,8 @@ published as the image `ghcr.io/truvity/cd/promotion-gate` (see
 [the reference](docs/reference.md#verification)).
 
 `deploy/pulumi/registryread` is a Pulumi package: the cross-account registry
-read identity (IAM role, policy and Pod Identity association) of argocd-ecr-updater
+read identity (IAM role, policy and Pod Identity association, or web identity
+for a cluster outside EKS) of argocd-ecr-updater
 and of Kargo's controller (see [the reference](docs/reference.md#deploypulumiregistryread)).
 
 The `genesis` package bootstraps an Argo CD installation (the repository
