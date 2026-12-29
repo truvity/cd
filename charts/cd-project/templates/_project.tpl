@@ -596,6 +596,14 @@ Call with the chart's root context.
       {{- $_ := set $project "applicationsByStage" $byStage -}}
     {{- end -}}
   {{- end -}}
+  {{- /* Nor does the Stage of one install the platform takes the chart from
+         (pipeline.project.chartlessInstallStages), by its own name. */ -}}
+  {{- with dig "project" "chartlessInstallStages" list $v.pipeline -}}
+    {{- $_ := set $project "chartlessInstallStages" . -}}
+    {{- $byStage := $project.applicationsByStage | default dict -}}
+    {{- range $s := . -}}{{- $_ := set $byStage $s (rest $apps) -}}{{- end -}}
+    {{- $_ := set $project "applicationsByStage" $byStage -}}
+  {{- end -}}
 {{- end -}}
 {{- with (include "cd-project.installs" . | fromYaml).customers -}}
   {{- $customers := list -}}
@@ -899,6 +907,23 @@ Call with the chart's root context.
   {{- range $i := $installs -}}
     {{- if has $i.cluster $chartClusters -}}{{- $charted = append $charted $i -}}{{- end -}}
   {{- end -}}
+{{- end -}}
+{{- /* Nor on a single install the platform lists in
+       pipeline.project.chartlessInstallStages, by its Stage's name. */ -}}
+{{- $chartlessInstalls := dig "project" "chartlessInstallStages" list ($v.pipeline | default dict) -}}
+{{- if $chartlessInstalls -}}
+  {{- $keys := list -}}
+  {{- range $i := $installs -}}{{- $keys = append $keys $i.key -}}{{- end -}}
+  {{- range $s := $chartlessInstalls -}}
+    {{- if not (has $s $keys) -}}
+      {{- fail (printf "cd-project: pipeline.project.chartlessInstallStages: %q is not the Stage of a customer's install: it is named as its install's Stage is (%s)" $s (join ", " $keys)) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $kept := list -}}
+  {{- range $i := $charted -}}
+    {{- if not (has $i.key $chartlessInstalls) -}}{{- $kept = append $kept $i -}}{{- end -}}
+  {{- end -}}
+  {{- $charted = $kept -}}
 {{- end -}}
 {{- $all := ternary (concat $charted $parts) $parts (or (not (empty $p.source)) (not (empty $p.components))) -}}
 {{- $seenKeys := dict -}}
@@ -1378,6 +1403,22 @@ one of components. Call with .Values.
     {{- if not (has $c $p.clusters) -}}
       {{- fail (printf "cd-project: pipeline.project.chartClusters: %q is not a cluster of project.clusters" $c) -}}
     {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- /* Single installs without the chart: their names are checked where the
+       installs are made (cd-project.installs). */ -}}
+{{- if dig "project" "chartlessInstallStages" list .pipeline -}}
+  {{- if not $p.source -}}
+    {{- fail "cd-project: pipeline.project.chartlessInstallStages needs project.source: a project of companions alone installs no chart" -}}
+  {{- end -}}
+  {{- if not $p.companions -}}
+    {{- fail "cd-project: pipeline.project.chartlessInstallStages needs project.companions: such an install is its companions alone" -}}
+  {{- end -}}
+  {{- if $p.components -}}
+    {{- fail "cd-project: pipeline.project.chartlessInstallStages with project.components: each component is a chart" -}}
+  {{- end -}}
+  {{- if not $p.customers -}}
+    {{- fail "cd-project: pipeline.project.chartlessInstallStages needs project.customers: a cluster is left without the chart through pipeline.project.chartClusters" -}}
   {{- end -}}
 {{- end -}}
 {{- end -}}

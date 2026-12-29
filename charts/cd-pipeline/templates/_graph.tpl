@@ -15,7 +15,8 @@ The rules, for each Stage of `stageOrder`, in that order:
   never a Stage `noAutoPromote` lists, which is marked `noAutoPromote` instead.
 - noPrereleases: every Stage `noPrereleases` lists: its promotion refuses a
   version with a prerelease part.
-- applications: `applicationsByStage` for the Stage, else `applications`, else
+- applications: `applicationsByStage` for the Stage (its own name, then its
+  Stage of stageOrder), else `applications`, else
   the project's slug, each through `graph.applicationName` ({stage}, {app},
   and the project's tokens: cd-pipeline.projectTokens).
 - e2eApplication: on the Stages `e2eStages` lists, `e2eApplication` (default
@@ -254,6 +255,15 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- if not ($p.chart | default dict).repoURL -}}{{- fail (printf "cd-pipeline: projects.%s.chartlessStages needs chart: a project of companions alone has no chart on any Stage" $name) -}}{{- end -}}
 {{- if $components -}}{{- fail (printf "cd-pipeline: projects.%s.chartlessStages with components: each component is a chart" $name) -}}{{- end -}}
 {{- end -}}
+{{- /* The same for the Stage of one customer's install, by its own name
+       (graph.stageName): the other customers' Stages of its cluster keep the
+       chart. The names are checked below, once the Stages are made. */ -}}
+{{- $chartlessInstalls := $p.chartlessInstallStages | default list -}}
+{{- if $chartlessInstalls -}}
+{{- if not $customers -}}{{- fail (printf "cd-pipeline: projects.%s.chartlessInstallStages needs customers: a Stage of stageOrder is rendered without the chart through chartlessStages" $name) -}}{{- end -}}
+{{- if not $p.companions -}}{{- fail (printf "cd-pipeline: projects.%s.chartlessInstallStages needs companions: a Stage without the chart promotes its companions alone" $name) -}}{{- end -}}
+{{- if not ($p.chart | default dict).repoURL -}}{{- fail (printf "cd-pipeline: projects.%s.chartlessInstallStages needs chart: a project of companions alone has no chart on any Stage" $name) -}}{{- end -}}
+{{- end -}}
 {{- $upstream := dict -}}
 {{- $first := "" -}}
 {{- range $st := $order -}}
@@ -317,8 +327,11 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- $ntok := dict "customer" $c.name -}}
 {{- with $c.component -}}{{- $_ := set $ntok "component" . -}}{{- $ctok = merge (dict "component" .) $ctok -}}{{- end -}}
 {{- range $st := ($c.stages | default $order) -}}
+{{- $sname := $st -}}
+{{- if $c.name -}}{{- $sname = include "cd-pipeline.fill" (dict "s" $stageName "tokens" (merge (dict "stage" $st) $ntok)) -}}{{- end -}}
 {{- $apps := list -}}
-{{- range $a := (index ($p.applicationsByStage | default dict) $st | default $p.applications | default (list $slug)) -}}
+{{- $byStage := $p.applicationsByStage | default dict -}}
+{{- range $a := (index $byStage $sname | default (index $byStage $st) | default $p.applications | default (list $slug)) -}}
 {{- $apps = append $apps (include "cd-pipeline.fill" (dict "s" $appName "tokens" (merge (dict "stage" $st "app" $a) $ctok))) -}}
 {{- end -}}
 {{- /* The Application of each companion with a slot, by slot number. */ -}}
@@ -329,8 +342,6 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- $_ := set $slotApps (toString (int $co.slot)) (include "cd-pipeline.fill" (dict "s" $appName "tokens" (merge (dict "stage" $st "app" $a) $ctok))) -}}
 {{- end -}}
 {{- end -}}
-{{- $sname := $st -}}
-{{- if $c.name -}}{{- $sname = include "cd-pipeline.fill" (dict "s" $stageName "tokens" (merge (dict "stage" $st) $ntok)) -}}{{- end -}}
 {{- if $c.component -}}
 {{- if hasKey $stageNames $sname -}}{{- fail (printf "cd-pipeline: projects.%s: graph.stageName %q gives %q twice; name the customers and components apart" $name $stageName $sname) -}}{{- end -}}
 {{- $_ := set $stageNames $sname true -}}
@@ -373,7 +384,7 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- $verif := dict "promotedVersion" (and ($g.promotedVersion | default false) (ne ($stChart.pin | default "tag") "digest")) -}}
 {{- /* A Stage without the chart (chartlessStages) keeps the companions'
        checks: rendered without the chart, it has no check of the chart. */ -}}
-{{- if has $st $chartless -}}{{- $_ := set $s "chartless" true -}}{{- end -}}
+{{- if or (has $st $chartless) (has $sname $chartlessInstalls) -}}{{- $_ := set $s "chartless" true -}}{{- end -}}
 {{- /* `metricsGateStages` gates a Stage of stageOrder (every chain's of it);
        `metricsGateInstallStages` gates one customer's (or component's) Stage
        by its own name, and no other Stage of its cluster. */ -}}
@@ -410,6 +421,16 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- range $e := $p.metricsGateInstallStages -}}
 {{- if not (hasKey $madeG $e) -}}
 {{- fail (printf "cd-pipeline: projects.%s.metricsGateInstallStages: %q is not the name of a customer's or a component's Stage" $name $e) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- /* A Stage of one install without the chart is one Stage's name too. */ -}}
+{{- if $chartlessInstalls -}}
+{{- $madeC := dict -}}
+{{- range $s := $stages -}}{{- $_ := set $madeC $s.name true -}}{{- end -}}
+{{- range $e := $chartlessInstalls -}}
+{{- if not (hasKey $madeC $e) -}}
+{{- fail (printf "cd-pipeline: projects.%s.chartlessInstallStages: %q is not the name of a customer's Stage" $name $e) -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}
@@ -477,7 +498,7 @@ The rules, for each Stage of `stageOrder`, in that order:
 {{- end -}}
 {{- if $customers -}}{{- $_ := set $p "customerWarehousesOnly" true -}}{{- end -}}
 {{- if $components -}}{{- $_ := set $p "componentChains" true -}}{{- end -}}
-{{- range $k := list "stageOrder" "upstreams" "autoPromote" "noAutoPromote" "noPrereleases" "stageSources" "applications" "applicationsByStage" "chartlessStages" "e2eStages" "e2eApplication" "e2eApplications" "metricsGateStages" "metricsGateInstallStages" "customers" "components" -}}
+{{- range $k := list "stageOrder" "upstreams" "autoPromote" "noAutoPromote" "noPrereleases" "stageSources" "applications" "applicationsByStage" "chartlessStages" "chartlessInstallStages" "e2eStages" "e2eApplication" "e2eApplications" "metricsGateStages" "metricsGateInstallStages" "customers" "components" -}}
 {{- $_ := unset $p $k -}}
 {{- end -}}
 {{- toYaml $p -}}

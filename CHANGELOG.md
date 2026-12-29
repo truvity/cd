@@ -5,6 +5,10 @@ must be done first, and whether a default moved. Newest first, one
 `## vX.Y.Z` heading per tag. A chart's version is the tag; the upstream
 release it wraps is named in each entry.
 
+## Unreleased
+
+- **Added:** one install without the project's chart. `cd-project`: the platform's sealed `pipeline.project.chartlessInstallStages` names the Stages of single customers' installs (`graph.stageName`: `devel-demo`, not the cluster `devel`) where `project.source` is not installed: each is its companions alone, with no Application of the chart and a Stage that promotes the companions' pins alone, from the same Freight, where `chartClusters` takes the chart from every install on a cluster. A pin or values of the chart for such an install is refused: remove its pin before the platform sets the key. It needs `project.source`, `project.companions` and `project.customers`, and is refused with `project.components` or for a name that is no install's Stage (fixtures `chartless-install-stages-unknown`, `chartless-install-stages-pin`). `cd-pipeline`: the project's `chartlessInstallStages`, the same by the Stage's own name, and `applicationsByStage` takes such a name too (fixtures `chartless-install-stages-unknown`, `chartless-install-stages-no-companions`). New cases `cd-project/chartless-install-stages` and `cd-pipeline/chartless-install-stages` (goldens). Unset, every existing render is byte-identical (no existing golden moves). The packaged `cd-pipeline` of `cd-project` is refreshed.
+
 ## v0.63.0
 
 - **Added (`deploy/pulumi/registryread`):** web identity, for a cluster outside EKS. `Args.Mode = podidentity.ModeIRSA` with `Args.Issuer` (and optionally `Args.ProviderARN`) makes the role trust the cluster's OIDC provider and registers no association. The default stays EKS Pod Identity, with the same resources, URNs and inputs. `github.com/truvity/k8s` moves from v0.28.0 to v0.44.0, the first release with the mode: a program that also uses its `podidentity` component gets that version's, which no longer has `Args.LegacyTopLevel`. No chart's render changes.

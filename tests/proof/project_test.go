@@ -806,6 +806,19 @@ func TestProjectPipelineIsCdPipelines(t *testing.T) {
 						p["applicationsByStage"] = byStage
 					}
 				}
+				// Nor on a single install the platform takes the chart from:
+				// its Stage, by its own name, watches the companions alone.
+				if installs := parity.List(kargo["chartlessInstallStages"]); len(installs) > 0 {
+					p["chartlessInstallStages"] = installs
+					byStage := parity.Map(p["applicationsByStage"])
+					if byStage == nil {
+						byStage = map[string]any{}
+					}
+					for _, stage := range installs {
+						byStage[stage.(string)] = apps[1:]
+					}
+					p["applicationsByStage"] = byStage
+				}
 			} else if base := installName(values, ""); len(projectCustomers(project)) > 0 && base != project["name"] {
 				// The Stages watch the installs by the platform's name.
 				p["applications"] = []any{base}
