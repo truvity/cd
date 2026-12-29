@@ -581,7 +581,7 @@ and per project `name`, `stages` (or `stageOrder`, see [Derived Stages](#derived
 | `projects[].warehouse` | `name` (default the project's), `interval` (`5m0s`), `freightCreationPolicy` (`Automatic`), `subscriptions`, `freightCreationCriteria`. `freightCreationCriteria.expression` (required, non-empty) is rendered verbatim as the Warehouse's `spec.freightCreationCriteria`: Kargo creates Freight from a discovery only when the expression is true, for instance `imageFrom('repo-a')?.Tag == imageFrom('repo-b')?.Tag` over two `subscriptions`, so the two images move together. It applies to the project's own Warehouse alone, not to the Warehouses of `sources`; needs a Kargo that supports it (1.11 does). Unset, nothing is rendered (`tests/cases/cd-pipeline/freight-creation-criteria`). |
 | `projects[].access.subjects[]` | `name`, `claims`, `stages`, `approve`. |
 | `projects[].access.approvers`, `.admins` | With `stageOrder`: derive one approver subject per Stage after the first, or one admin subject (see [Derived Stages](#derived-stages)). |
-| `projects[].stageOrder` and the keys it reads | `upstreams`, `autoPromote`, `noAutoPromote`, `noPrereleases`, `stageSources`, `applications`, `applicationsByStage`, `chartlessStages`, `e2eStages`, `e2eApplication`, `e2eApplications`, `metricsGateStages`: see [Derived Stages](#derived-stages). |
+| `projects[].stageOrder` and the keys it reads | `upstreams`, `autoPromote`, `noAutoPromote`, `noPrereleases`, `stageSources`, `applications`, `applicationsByStage`, `chartlessStages`, `chartlessInstallStages`, `e2eStages`, `e2eApplication`, `e2eApplications`, `metricsGateStages`: see [Derived Stages](#derived-stages). |
 | `projects[].metricsGate` | The project's metrics-gate inputs: `namespace` and `release` of the workload (default the slug), `e2eJobRequired` (default true). |
 | `projects[].stages[]` | `name`, `from` (the upstream Stage; none means Freight straight from the Warehouse), `source` (a key of `sources`; none means `chart`; a Stage and its upstream take the same one), `autoPromote`, `noAutoPromote` (the ProjectConfig names the Stage with `autoPromotionEnabled: false`, over `autoPromote`), `noPrereleases` (the Stage's promotion refuses a version with a prerelease part; not with `promotionTemplate`), `applications`, `mode` (`pr` after the first Stage, `direct` for it), `verification`, `promotionTemplate`, `e2eApplication` (an Application that runs the end-to-end suite as a sync hook: the promotion ends with an `argocd-update` step on it, `retry.timeout` `25m0s`, and a check requires the Application to pin the promoted version, its last operation to have Succeeded, with the synced revisions equal to the revisions the Application resolves to (for an OCI chart both are digests, never the version string), and the suite Job of that version to have succeeded (a Sync-hook Job of the operation with `hookPhase` `Succeeded`, or, before `e2e.hook` is on, a Healthy tracked Job); the step is refused by Kargo unless the Application carries `kargo.akuity.io/authorized-stage` for this Stage, which is `products.<name>.e2e.kargoStage` in `cd-delivery`; it is not listed in `applications`; needs `promotedVersion.image` and `.jqImage`). |
 
@@ -638,7 +638,13 @@ own `upstreams` replaces the entries it names. Then, for each Stage of
   `applicationsByStage`. It needs `chart` and `companions`, and is refused
   with `components` or for a name that is not in `stageOrder`
   (`tests/cases/cd-pipeline/chartless-stages`; fixtures
-  `chartless-stages-unknown`, `chartless-stages-no-companions`).
+  `chartless-stages-unknown`, `chartless-stages-no-companions`);
+- with customers, `chartlessInstallStages` names the Stages of single installs
+  (`graph.stageName`) that are rendered this way instead, and no other Stage of
+  their cluster; `applicationsByStage` takes such a name too, before the Stage
+  of `stageOrder`. A name that is no Stage, or any with no customers, is
+  refused (`tests/cases/cd-pipeline/chartless-install-stages`; fixtures
+  `chartless-install-stages-unknown`, `chartless-install-stages-no-companions`).
 
 The project's first Stage is the last one, in order, with no upstream.
 `access.approvers` adds one subject per Stage after the first, named
@@ -1588,6 +1594,20 @@ values of the chart there, as for a cluster it is not installed on. It needs
 `project.components` or for a cluster that is not in `project.clusters`
 (`tests/cases/cd-project/chart-clusters`; fixture `chart-clusters-unknown`).
 Unset, the chart is installed on every cluster.
+
+One install without the chart, beside others on the same cluster that have it
+(a preview lane of a companion, which uses a service installed elsewhere): the
+sealed `pipeline.project.chartlessInstallStages` names the Stages of such
+installs, each as cd-pipeline names it (`graph.stageName`, `devel-demo`, not
+the cluster `devel`). Each is its companions alone, as on a cluster
+`chartClusters` leaves out, and the company keeps no pin and no values of the
+chart for it. Remove its pin before the platform sets the key, and add a pin
+for it (`""` is dormant) when the platform takes the key away: a promotion
+updates a pin and does not add one. It needs `project.source`,
+`project.companions` and `project.customers`, and is refused with
+`project.components` or for a name that is not an install's Stage
+(`tests/cases/cd-project/chartless-install-stages`; fixtures
+`chartless-install-stages-unknown`, `chartless-install-stages-pin`).
 
 ### Company and platform
 

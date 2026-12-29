@@ -1998,6 +1998,17 @@
               "minItems": 1,
               "description": "The clusters of project.clusters where the project's chart is installed. On the others each install is its companions alone: no Application of the chart, and a Stage that promotes the companions' pins alone and checks them alone (cd-pipeline chartlessStages), from the same Freight. Needs project.source and project.companions; not with project.components. Unset, the chart is installed on every cluster."
             },
+            "chartlessInstallStages": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "maxLength": 63
+              },
+              "minItems": 1,
+              "description": "With project.customers, the Stages of single installs where the project's chart is not installed, each named as cd-pipeline names its install's Stage (graph.stageName: `devel-demo`, not the cluster `devel`): such an install is its companions alone, as on a cluster chartClusters leaves out, and the other customers' installs on its cluster keep the chart. For a preview lane of a companion that needs no chart of its own. Needs project.source and project.companions; not with project.components."
+            },
             "metricsGateStages": {
               "type": "array",
               "uniqueItems": true,
