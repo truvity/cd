@@ -43,6 +43,7 @@ project:
     stageOrder: [dev, stage]
     stageSources: {dev: preview}
     upstreams: {stage: []}
+    autoPromote: [stage]
 pins:
   dev-globex: "1.4.0"
   dev-globex-web: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
