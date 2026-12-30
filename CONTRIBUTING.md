@@ -21,7 +21,8 @@ cases; review catches the rest.
 
 ## Rules of the road
 
-- A chart's render with no values is the upstream chart's. A change that
+- A chart's render with no values is the upstream chart's (but for
+  `cd-argocd`'s image tag, see `charts/cd-argocd/values.yaml`). A change that
   moves it fails `just test` on purpose: declare it as a
   `**Behaviour change` bullet in CHANGELOG.md and regenerate the goldens
   (`just golden`), reading the diff.

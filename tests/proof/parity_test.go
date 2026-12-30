@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/truvity/cd/parity"
 )
 
@@ -53,7 +55,12 @@ func TestWrapperRendersTheUpstreamObjects(t *testing.T) {
 				t.Fatalf("no vendored %s archive for %s", key, chart)
 			}
 
-			layers := presets(t, root, chart, caseDir)
+			// The one default a wrapper may ship (cd-argocd's image tag) is
+			// given to the upstream too, first, so presets and the case's own
+			// values win over it as they do in the chart. It is taken from
+			// appVersion, so a values.yaml that sets another tag, or any
+			// other default, is a difference.
+			layers := append(imagePin(t, root, chart, key), presets(t, root, chart, caseDir)...)
 
 			parity.Wrapper{
 				Chart:        filepath.Join(root, "charts", chart),
@@ -70,6 +77,46 @@ func TestWrapperRendersTheUpstreamObjects(t *testing.T) {
 	if n == 0 {
 		t.Fatal("no wrapper cases found")
 	}
+}
+
+// imagePinned names the wrapper charts whose values.yaml sets the upstream's
+// image tag over the vendored default (hack/check-app-version.sh).
+var imagePinned = map[string]bool{"cd-argocd": true}
+
+// imagePin is the values layer that gives the upstream chart alone the image
+// tag the wrapper ships: its appVersion. None for a chart that pins no image.
+func imagePin(t *testing.T, root, chart, key string) []string {
+	t.Helper()
+
+	if !imagePinned[chart] {
+		return nil
+	}
+
+	raw, err := os.ReadFile(filepath.Join(root, "charts", chart, "Chart.yaml")) //nolint:gosec // repository path
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var meta struct {
+		AppVersion string `yaml:"appVersion"`
+	}
+	if err := yaml.Unmarshal(raw, &meta); err != nil {
+		t.Fatal(err)
+	}
+
+	layer, err := yaml.Marshal(map[string]any{key: map[string]any{"global": map[string]any{
+		"image": map[string]any{"tag": meta.AppVersion},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	path := filepath.Join(t.TempDir(), "image-pin.yaml")
+	if err := os.WriteFile(path, layer, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return []string{path}
 }
 
 // presets are the values files a case names (tests/cases/<chart>/<case>/presets,

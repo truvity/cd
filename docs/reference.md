@@ -4,7 +4,7 @@
 
 | Chart | Upstream | Pin | Application version |
 | --- | --- | --- | --- |
-| `cd-argocd` | `argo-cd` from `https://argoproj.github.io/argo-helm` | 10.10.3 | v3.5.5 |
+| `cd-argocd` | `argo-cd` from `https://argoproj.github.io/argo-helm` | 10.10.3 | v3.5.13 (image tag set in `values.yaml`) |
 | `cd-kargo` | `kargo` from `oci://ghcr.io/akuity/kargo-charts` | 1.11.6 | v1.11.6 |
 | `cd-rollouts` | `argo-rollouts` from `oci://ghcr.io/argoproj/argo-helm` | 2.43.2 | v1.10.0 |
 
@@ -45,8 +45,10 @@ described under their own heading; every other top-level key is refused.
 | `argo-cd` (`cd-argocd`) / `kargo` (`cd-kargo`) | The upstream chart's own values, verbatim. Documented by the upstream. |
 | `global` | Shared with the upstream chart as its own `global`. |
 
-There are no defaults of our own: `values.yaml` sets both keys empty, and
-every extra is off or empty. The upstream's defaults are the defaults.
+The upstream's defaults are the defaults, with one exception: `cd-argocd`'s
+`values.yaml` sets `argo-cd.global.image.tag` to its `appVersion`, a patch
+release newer than the vendored chart's own. A tag you set wins. Otherwise
+`values.yaml` sets the keys empty, and every extra is off or empty.
 
 ## Opt-in extras (`cd-argocd`)
 
