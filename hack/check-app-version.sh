@@ -3,6 +3,12 @@
 # it vendors. The release workflow leaves appVersion alone for a chart that
 # packages software we do not build, so this is the only thing keeping it
 # honest when renovate moves the dependency.
+#
+# One exception: a chart whose values.yaml sets the upstream's
+# `global.image.tag`, to ship a patch release no upstream chart carries yet.
+# Then appVersion must equal that tag, and the tag must be NEWER than the
+# vendored appVersion: once the upstream catches up, the override is removed,
+# so it can never hold an install back.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -30,11 +36,23 @@ for chart_dir in "$root"/charts/*/; do
   # vendors redis-ha, which has an appVersion of its own).
   top="$(tar -tzf "$archive" | sed -n 1p | cut -d/ -f1)"
   have="$(tar -xzOf "$archive" "$top/Chart.yaml" | yq '.appVersion')"
-  if [ "$want" != "$have" ]; then
+  # The wrapper's key for the upstream is the archive's chart name.
+  override="$(KEY="$top" yq '.[strenv(KEY)].global.image.tag' "$chart_dir/values.yaml")"
+  if [ "$override" != null ]; then
+    if [ "$want" != "$override" ]; then
+      echo "$chart: appVersion is $want but values.yaml sets the image tag $override" >&2
+      fail=1
+    fi
+    if [ "$override" = "$have" ] ||
+         [ "$(printf '%s\n%s\n' "$have" "$override" | sort -V | tail -n 1)" != "$override" ]; then
+      echo "$chart: the image tag $override in values.yaml is not newer than the vendored upstream's $have — remove it and set appVersion to $have" >&2
+      fail=1
+    fi
+  elif [ "$want" != "$have" ]; then
     echo "$chart: appVersion is $want but the vendored upstream says $have" >&2
     fail=1
   fi
 done
 
-[ "$fail" = 0 ] && echo "appVersion matches the vendored upstream for every chart"
+[ "$fail" = 0 ] && echo "appVersion matches what every chart installs"
 exit $fail

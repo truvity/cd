@@ -11,7 +11,7 @@ way.
 
 | What | Where |
 | --- | --- |
-| `cd-argocd` — Argo CD, from the upstream `argo-cd` chart 10.10.3 | `oci://ghcr.io/truvity/charts/cd-argocd` |
+| `cd-argocd` — Argo CD, from the upstream `argo-cd` chart 10.10.3, image v3.5.13 | `oci://ghcr.io/truvity/charts/cd-argocd` |
 | `cd-kargo` — Kargo, from the upstream `kargo` chart 1.11.6 | `oci://ghcr.io/truvity/charts/cd-kargo` |
 | `cd-rollouts` — Argo Rollouts, from the upstream `argo-rollouts` chart 2.43.2 | `oci://ghcr.io/truvity/charts/cd-rollouts` |
 | `cd-delivery` — the Argo CD Applications that deliver a product's charts to a cluster; no upstream | `oci://ghcr.io/truvity/charts/cd-delivery` |
@@ -60,7 +60,8 @@ installer's values; none of them exists until it is switched on.
 
 - **A wrapper chart.** `cd-argocd`, `cd-kargo` and `cd-rollouts` each depend on exactly one
   upstream chart, vendored as an archive in the repository. The chart
-  sets no default of its own.
+  sets no default of its own, but for `cd-argocd`'s image tag (a patch
+  release newer than the vendored chart's).
 - **Two namespaces of values.** The upstream chart's values live under its
   own key, `argo-cd` or `kargo`; `global` is shared with it. What the
   upstream documents as `server.replicas` is `argo-cd.server.replicas`.
@@ -70,8 +71,8 @@ installer's values; none of them exists until it is switched on.
   no defaults: off, the render is the upstream's. See
   [docs/reference.md](docs/reference.md#opt-in-extras-cd-argocd).
 - **The parity gate.** For every case under `tests/cases/`, the wrapper's
-  render and the upstream chart's render, given the same values, are the
-  same objects. [docs/adoption.md](docs/adoption.md) shows how to run the
+  render and the upstream chart's render, given the same values (and that
+  tag), are the same objects. [docs/adoption.md](docs/adoption.md) shows how to run the
   same proof with your own values before you move a live installation.
 
 ## Install and a worked example
@@ -169,8 +170,8 @@ Every release and its notes are on the
 [releases page](https://github.com/truvity/cd/releases); `CHANGELOG.md` lists
 each change a consumer sees. `cd-argocd`, `cd-kargo` and `cd-rollouts` render
 the upstream chart's objects unchanged; that is what the parity gate proves on
-every pull request. They set no default of their own. The other charts have no
-upstream.
+every pull request. The one default of their own is `cd-argocd`'s image tag.
+The other charts have no upstream.
 
 ## Expected failures
 

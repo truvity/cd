@@ -57,6 +57,7 @@ values, in a branch, before the change that moves the source merges:
 # 1. The upstream chart, at the version you run today, with your values.
 helm template argocd argo-cd --repo https://argoproj.github.io/argo-helm \
   --version 10.10.3 --namespace argocd -f values-before.yaml \
+  --set global.image.tag=v3.5.13 \
   | grep -v '^# Source:' > before.yaml
 
 # 2. This chart, at the release that wraps the same upstream, with the
@@ -67,6 +68,10 @@ helm template argocd oci://ghcr.io/truvity/charts/cd-argocd \
 
 diff before.yaml after.yaml && echo "zero diff"
 ```
+
+For `argo-cd`, `cd-argocd` sets the image tag over its vendored chart's
+default (its `appVersion`), so step 1 sets the same; leave the `--set` out
+for `kargo`, and if your values set a tag of their own.
 
 Release name and namespace must be the same in both. The `# Source:` lines
 are comments Helm emits naming the template's path; they differ

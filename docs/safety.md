@@ -32,7 +32,8 @@ which a reviewer sees in the diff of a case that sets it.
 ## A default that moves the render
 
 **Refused by CI:** `hack/parity.sh` fails when a wrapper renders anything the
-upstream chart does not, and `hack/default-change-guard.sh` fails a pull
+upstream chart does not (`cd-argocd`'s image tag, equal to its `appVersion`,
+is the one default given to both sides), and `hack/default-change-guard.sh` fails a pull
 request that changes an existing golden without a `**Behaviour change`
 bullet in the CHANGELOG.
 
@@ -44,7 +45,9 @@ unreviewed change.
 
 **Refused:** `just lint` reads `helm dependency list` and fails on a
 dependency that is missing or at the wrong version, and
-`hack/check-app-version.sh` fails an `appVersion` that is not the upstream's.
+`hack/check-app-version.sh` fails an `appVersion` that is not the upstream's,
+or, where `values.yaml` sets the image tag, not that tag; it also fails a tag
+that is no longer newer than the upstream's.
 
 **The failure:** moving the version in `Chart.yaml` and forgetting
 `just vendor`. Helm renders whatever archive sits in `charts/`, so every
