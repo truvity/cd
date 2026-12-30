@@ -2166,7 +2166,7 @@
         "waves": {
           "const": {
             "project": 0,
-            "warehouse": 1,
+            "warehouse": 5,
             "credentials": 2,
             "config": 3,
             "stage": 4
