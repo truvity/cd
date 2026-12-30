@@ -10,11 +10,14 @@ labels: {}
 annotations: {}
 
 # Sync-wave of each kind of object, as an Argo CD annotation. The numbers are
-# mechanism: a Project before its Warehouse, credentials and configuration
-# before the Stages that use them.
+# mechanism: a Project before everything in it, credentials and configuration
+# before the Stages that use them, and the Warehouse last. When an artifact is
+# added, the Warehouse makes a new Freight at once, and a Stage's promotion is
+# built from the Stage as it is at that moment: the Stage must already have the
+# step for the new artifact.
 waves:
   project: 0
-  warehouse: 1
+  warehouse: 5
   credentials: 2
   config: 3
   stage: 4
